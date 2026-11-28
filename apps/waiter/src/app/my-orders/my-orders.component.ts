@@ -9,143 +9,169 @@ import Swal from 'sweetalert2';
 import { interval, Subscription } from 'rxjs';
 import { CurrencyContextService } from '../services/currency-context.service';
 
+type OrderFilter = 'all' | 'pending' | 'preparing' | 'ready';
+
 @Component({
   selector: 'app-my-orders',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="orders-page">
-      <header class="orders-header">
-        <div class="header-left">
-          <button class="icon-btn" (click)="goBack()" aria-label="Back">
-            <span class="material-symbols-outlined">arrow_back</span>
-          </button>
-          <div>
-            <h1>My Active Orders</h1>
-            <p>{{ orders().length }} open {{ orders().length === 1 ? 'order' : 'orders' }} · live</p>
+    <div class="mesh-gradient min-h-screen font-body text-[#dce1fb]">
+      <header class="fixed top-0 w-full z-50 backdrop-blur-[32px] bg-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
+        <div class="flex items-center justify-between px-5 py-4 max-w-3xl mx-auto">
+          <div class="flex items-center gap-3 min-w-0">
+            <button class="w-11 h-11 rounded-full bg-white/5 grid place-items-center active:scale-95 transition-transform" (click)="goBack()" aria-label="Back">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <div class="min-w-0">
+              <h1 class="font-display text-[20px] font-semibold text-[#4be277] truncate">My Active Orders</h1>
+              <p class="text-[11px] text-[#bccbb9] mt-0.5">{{ orders().length }} live · updates automatically</p>
+            </div>
           </div>
+          <button class="w-11 h-11 rounded-full bg-white/5 grid place-items-center active:scale-95 transition-transform" (click)="loadOrders()" aria-label="Refresh">
+            <span class="material-symbols-outlined">refresh</span>
+          </button>
         </div>
-        <button class="icon-btn" (click)="loadOrders()" aria-label="Refresh">
-          <span class="material-symbols-outlined">refresh</span>
-        </button>
       </header>
 
-      <div class="toolbar">
-        <input type="search" [(ngModel)]="search" placeholder="Search table or tracking code" class="search-input" />
-        <span class="live-pill"><span class="live-dot"></span> Live</span>
-      </div>
+      <main class="pt-28 pb-36 px-5 max-w-3xl mx-auto">
+        <section class="grid grid-cols-3 gap-3 mb-5">
+          <div class="glass-card rounded-[24px] p-4">
+            <span class="material-symbols-outlined text-[#4be277] text-[20px]">receipt_long</span>
+            <p class="font-display text-[26px] leading-none font-semibold mt-3">{{ orders().length }}</p>
+            <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide">Active</p>
+          </div>
+          <div class="glass-card rounded-[24px] p-4">
+            <span class="material-symbols-outlined text-[#adc6ff] text-[20px]">checklist</span>
+            <p class="font-display text-[26px] leading-none font-semibold mt-3 text-[#adc6ff]">{{ readyCount() }}</p>
+            <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide">Ready</p>
+          </div>
+          <div class="glass-card rounded-[24px] p-4">
+            <span class="material-symbols-outlined text-[#ffb4ab] text-[20px]">schedule</span>
+            <p class="font-display text-[26px] leading-none font-semibold mt-3 text-[#ffb4ab]">{{ lateCount() }}</p>
+            <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide">Needs attention</p>
+          </div>
+        </section>
 
-      @if (isLoading()) {
-        <div class="skeleton"></div>
-        <div class="skeleton"></div>
-      } @else if (visibleOrders().length === 0) {
-        <div class="empty-state">
-          <span class="material-symbols-outlined">receipt_long</span>
-          <h3>No active orders</h3>
-          <p>Orders you open will appear here with their tracking codes until they are completed.</p>
+        <div class="flex items-center gap-2 mb-5">
+          <div class="flex-1 relative">
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[#bccbb9] text-[20px]">search</span>
+            <input type="search" [(ngModel)]="search" placeholder="Table or tracking code" class="w-full h-12 rounded-full bg-white/5 pl-12 pr-4 text-[13px] text-[#dce1fb] placeholder:text-[#bccbb9]/60 outline-none focus:bg-white/10" />
+          </div>
+          <span class="flex items-center gap-2 text-[11px] text-[#4be277] shrink-0"><span class="w-2 h-2 rounded-full bg-[#4be277] animate-pulse"></span>Live</span>
         </div>
-      } @else {
-        <div class="orders-list">
-          @for (group of visibleOrders(); track group.tabId + group.createdAt) {
-            <article class="order-card">
-              <div class="card-head">
-                <div>
-                  <span class="table-label">{{ group.tabType === 'takeaway' ? 'Takeaway' : 'Table ' + (group.tableNumber || '—') }}</span>
-                  <span class="created">{{ formatTime(group.createdAt) }}</span>
-                </div>
-                <span class="total">{{ currency.formatKobo(group.totalKobo || 0) }}</span>
-              </div>
 
-              <div class="tracking-row">
-                <span class="tracking-label">Tracking code</span>
-                <code>{{ group.trackingCode || 'Not generated' }}</code>
-                @if (group.trackingCode) {
-                  <button class="copy-btn" (click)="copyTracking(group.trackingCode!)" aria-label="Copy tracking code">
-                    <span class="material-symbols-outlined">content_copy</span>
-                  </button>
-                }
-              </div>
-
-              <div class="meta-row">
-                @if (group.customerName) { <span class="meta-chip">person {{ group.customerName }}</span> }
-                @if (group.departmentName) { <span class="meta-chip">kitchen {{ group.departmentName }}</span> }
-                @if (group.tabType === 'takeaway' && group.pickupMode) { <span class="meta-chip">{{ group.pickupMode }}</span> }
-              </div>
-
-              <div class="items">
-                @for (item of group.items; track item.id) {
-                  <div class="item-row">
-                    <span class="qty">{{ item.quantity }}x</span>
-                    <span class="name">{{ item.menuItemName }}</span>
-                    <span class="status" [ngClass]="'status-' + statusKey(item)">{{ statusLabel(item) }}</span>
-                  </div>
-                  @if (item.notes) { <div class="note">{{ item.notes }}</div> }
-                }
-              </div>
-
-              <div class="timer-row">
-                <span class="material-symbols-outlined">schedule</span>
-                <span>Kitchen timer</span>
-                @if (effectiveTimerEnds(group); as endsAt) {
-                  <strong [class.urgent]="getRemainingSeconds(endsAt, now()) <= 120">{{ formatCountdown(endsAt, now()) }}</strong>
-                } @else {
-                  <strong class="not-started">Not started</strong>
-                }
-              </div>
-            </article>
+        <div class="flex gap-2 flex-wrap mb-5">
+          @for (tab of filters; track tab) {
+            <button class="h-9 px-5 rounded-full text-[12px] font-semibold active:scale-95 transition-transform" [ngClass]="filter() === tab ? 'bg-[#4be277]/20 text-[#4be277]' : 'bg-white/5'" (click)="setFilter(tab)">{{ tabLabel(tab) }}</button>
           }
         </div>
-      }
+
+        @if (isLoading()) {
+          <div class="skeleton-card mb-4"></div><div class="skeleton-card mb-4"></div>
+        } @else if (visibleOrders().length === 0) {
+          <div class="glass-card rounded-[28px] py-16 text-center">
+            <span class="material-symbols-outlined text-[48px] text-[#bccbb9]/40">receipt_long</span>
+            <h3 class="font-display text-[18px] font-semibold mt-3">Nothing here yet</h3>
+            <p class="text-[12px] text-[#bccbb9] mt-1">Orders you open appear here with their tracking codes until they are completed.</p>
+          </div>
+        } @else {
+          <div class="space-y-4">
+            @for (group of visibleOrders(); track group.tabId + group.createdAt) {
+              <article class="glass-card rounded-[28px] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.35)]">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-display text-[19px] font-semibold truncate">{{ group.tabType === 'takeaway' ? 'Takeaway' : 'Table ' + (group.tableNumber || '—') }}</p>
+                    <p class="text-[10px] uppercase tracking-[0.1em] text-[#bccbb9] mt-1">{{ formatTime(group.createdAt) }} · {{ group.waiterName || 'Self-service' }}</p>
+                  </div>
+                  <span class="font-display text-[15px] font-semibold text-[#4be277] shrink-0">{{ currency.formatKobo(group.totalKobo || 0) }}</span>
+                </div>
+
+                <div class="mt-4 rounded-[20px] bg-[#4be277]/10 px-4 py-3 flex items-center gap-3">
+                  <span class="text-[9px] uppercase tracking-[0.14em] text-[#bccbb9] shrink-0">Track</span>
+                  <code class="font-mono text-[15px] text-[#4be277] flex-1 truncate">{{ group.trackingCode || 'Not generated' }}</code>
+                  @if (group.trackingCode) {
+                    <button class="w-9 h-9 rounded-full bg-white/10 grid place-items-center text-[#4be277] active:scale-95 transition-transform" (click)="copyTracking(group.trackingCode!)" aria-label="Copy tracking code">
+                      <span class="material-symbols-outlined text-[18px]">content_copy</span>
+                    </button>
+                  }
+                </div>
+
+                @if (group.customerName || group.departmentName || group.pickupMode) {
+                  <div class="flex gap-2 flex-wrap mt-3">
+                    @if (group.customerName) { <span class="rounded-full bg-[#adc6ff]/15 text-[#adc6ff] px-3 py-1 text-[10px]">{{ group.customerName }}</span> }
+                    @if (group.departmentName) { <span class="rounded-full bg-white/5 px-3 py-1 text-[10px] text-[#bccbb9]">{{ group.departmentName }}</span> }
+                    @if (group.tabType === 'takeaway' && group.pickupMode) { <span class="rounded-full bg-white/5 px-3 py-1 text-[10px] text-[#bccbb9]">{{ group.pickupMode }}</span> }
+                  </div>
+                }
+
+                <div class="mt-4 space-y-2">
+                  @for (item of group.items; track item.id) {
+                    <div class="flex items-center gap-2 rounded-[16px] bg-white/[0.04] px-3 py-2.5">
+                      <span class="font-mono text-[13px] font-bold text-[#4be277]">{{ item.quantity }}x</span>
+                      <span class="flex-1 text-[13px]">{{ item.menuItemName }}</span>
+                      <span class="rounded-full bg-white/[0.08] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#adc6ff]">{{ statusLabel(item) }}</span>
+                    </div>
+                    @if (item.notes) { <p class="text-[11px] italic text-[#bccbb9] pl-3">{{ item.notes }}</p> }
+                  }
+                </div>
+
+                @if (effectiveTimerEnds(group); as endsAt) {
+                  <div class="mt-4 rounded-[18px] bg-white/[0.04] px-4 py-3">
+                    <div class="flex items-center gap-2 text-[11px] text-[#bccbb9]">
+                      <span class="material-symbols-outlined text-[16px]">schedule</span>
+                      Kitchen timer
+                      <strong class="font-mono text-[16px] ml-auto" [ngClass]="getRemainingSeconds(endsAt, now()) <= 120 ? 'text-[#ffb4ab]' : 'text-[#4be277]'">{{ formatCountdown(endsAt, now()) }}</strong>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-white/10 mt-3 overflow-hidden">
+                      <div class="h-full rounded-full bg-[#4be277] transition-all" [style.width.%]="timerProgress(group, now())"></div>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="mt-4 rounded-[18px] bg-white/[0.04] px-4 py-3 text-[11px] text-[#bccbb9] flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px]">schedule</span> Kitchen timer <strong class="ml-auto font-medium">Not started</strong>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      </main>
+
+      <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-md rounded-full backdrop-blur-[32px] bg-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.8)] z-50 flex justify-around items-center p-2">
+        <a routerLink="/tables" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+          <span class="material-symbols-outlined">grid_view</span><span class="text-[11px]">Tables</span>
+        </a>
+        <a routerLink="/my-orders" class="flex flex-col items-center justify-center px-5 py-2 rounded-full bg-[#4be277]/30 text-[#003915] active:scale-90 transition-transform">
+          <span class="material-symbols-outlined">receipt_long</span><span class="text-[11px] font-semibold">Orders</span>
+        </a>
+        <a routerLink="/tabs/history" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+          <span class="material-symbols-outlined">history</span><span class="text-[11px]">History</span>
+        </a>
+        <a routerLink="/menu" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+          <span class="material-symbols-outlined">restaurant_menu</span><span class="text-[11px]">Menu</span>
+        </a>
+        <a routerLink="/profile" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+          <span class="material-symbols-outlined">person</span><span class="text-[11px]">Profile</span>
+        </a>
+      </nav>
     </div>
   `,
   styles: [`
     :host { display: block; }
-    .orders-page { min-height: 100vh; background: #020617; color: #dce1fb; font-family: 'Inter', sans-serif; padding-bottom: 96px; }
-    .orders-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 20px; background: rgba(2,6,23,0.92); backdrop-filter: blur(32px); border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .header-left { display: flex; align-items: center; gap: 12px; }
-    h1 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600; color: #4be277; }
-    .orders-header p { margin: 2px 0 0; font-size: 11px; color: #bccbb9; }
-    .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 999px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: #dce1fb; cursor: pointer; }
-    .icon-btn:hover { border-color: rgba(75,226,119,0.4); }
-    .toolbar { display: flex; align-items: center; gap: 12px; padding: 16px 20px 0; }
-    .search-input { flex: 1; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: #dce1fb; font-size: 13px; outline: none; }
-    .search-input:focus { border-color: rgba(75,226,119,0.5); }
-    .live-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #4be277; }
-    .live-dot { width: 7px; height: 7px; border-radius: 999px; background: #4be277; box-shadow: 0 0 10px #4be277; }
-    .orders-list { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; }
-    .order-card { padding: 16px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
-    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .table-label { display: block; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600; }
-    .created { font-size: 11px; color: #bccbb9; }
-    .total { font-family: 'Space Grotesk', sans-serif; font-size: 15px; color: #4be277; }
-    .tracking-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: rgba(75,226,119,0.08); }
-    .tracking-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #bccbb9; }
-    code { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #4be277; flex: 1; }
-    .copy-btn { border: none; background: transparent; color: #4be277; cursor: pointer; }
-    .copy-btn .material-symbols-outlined { font-size: 18px; }
-    .meta-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-    .meta-chip { font-size: 10px; padding: 3px 8px; border-radius: 999px; background: rgba(173,198,255,0.1); color: #adc6ff; }
-    .items { margin-top: 12px; display: flex; flex-direction: column; gap: 4px; }
-    .item-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.03); font-size: 12px; }
-    .qty { color: #4be277; font-weight: 700; }
-    .name { flex: 1; }
-    .status { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: #adc6ff; }
-    .status-preparing, .status-assigned_to_department { color: #4be277; }
-    .status-ready_for_pickup, .status-out_for_delivery { color: #fbbf24; }
-    .note { font-size: 11px; font-style: italic; color: #bccbb9; padding-left: 8px; }
-    .timer-row { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 11px; color: #bccbb9; }
-    .timer-row .material-symbols-outlined { font-size: 16px; }
-    .timer-row strong { margin-left: auto; font-family: 'JetBrains Mono', monospace; color: #4be277; }
-    .timer-row strong.urgent { color: #ef4444; }
-    .timer-row strong.not-started { color: #bccbb9; font-family: 'Inter', sans-serif; font-weight: 500; }
-    .skeleton { height: 120px; margin: 16px 20px; border-radius: 20px; background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    .mesh-gradient {
+      background-image:
+        radial-gradient(at 0% 0%, rgba(75, 226, 119, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(5, 102, 217, 0.15) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(75, 226, 119, 0.1) 0px, transparent 50%);
+      background-color: #020617;
+    }
+    .glass-card { background: rgba(255,255,255,0.05); backdrop-filter: blur(32px); -webkit-backdrop-filter: blur(32px); border: none; }
+    .skeleton-card { height: 180px; border-radius: 28px; background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-    .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 24px; color: #bccbb9; }
-    .empty-state .material-symbols-outlined { font-size: 48px; opacity: 0.4; margin-bottom: 12px; }
-    .empty-state h3 { margin: 0 0 6px; font-family: 'Space Grotesk', sans-serif; color: #dce1fb; font-size: 16px; }
-    .empty-state p { margin: 0; font-size: 12px; }
     .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+    @media (prefers-reduced-motion: reduce) { .skeleton-card { animation: none; } }
   `]
 })
 export class MyOrdersComponent implements OnInit, OnDestroy {
@@ -155,18 +181,39 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
   private socketSvc = inject(RealtimeSocketService);
   readonly currency = inject(CurrencyContextService);
 
+  readonly filters: OrderFilter[] = ['all', 'pending', 'preparing', 'ready'];
+  filter = signal<OrderFilter>('all');
   orders = signal<OrderGroup[]>([]);
   isLoading = signal(false);
   now = signal(Date.now());
   search = '';
 
+  readyCount = computed(() =>
+    this.orders().reduce((n, g) => n + g.items.filter((i) => i.orderStatus === 'ready_for_pickup' || i.orderStatus === 'out_for_delivery').length, 0),
+  );
+
+  lateCount = computed(() =>
+    this.orders().filter((group) => {
+      const end = this.effectiveTimerEnds(group);
+      return !!end && this.getRemainingSeconds(end, this.now()) === 0;
+    }).length,
+  );
+
   visibleOrders = computed(() => {
     const term = this.search.trim().toLowerCase();
-    if (!term) return this.orders();
-    return this.orders().filter((group) =>
-      [group.tableNumber, group.trackingCode, group.customerName, group.waiterName, ...group.items.map((i) => i.menuItemName)]
-        .some((value) => (value || '').toLowerCase().includes(term)),
-    );
+    const tab = this.filter();
+    return this.orders().filter((group) => {
+      const statuses = group.items.map((i) => (i.orderStatus || '').toLowerCase());
+      const matchesTab =
+        tab === 'all' ||
+        (tab === 'pending' && statuses.some((s) => s.includes('pending') || s === 'approved')) ||
+        (tab === 'preparing' && statuses.some((s) => s === 'preparing' || s === 'assigned_to_department')) ||
+        (tab === 'ready' && statuses.some((s) => s === 'ready_for_pickup' || s === 'out_for_delivery'));
+      if (!matchesTab) return false;
+      if (!term) return true;
+      return [group.tableNumber, group.trackingCode, group.customerName, group.waiterName, ...group.items.map((i) => i.menuItemName)]
+        .some((value) => (value || '').toLowerCase().includes(term));
+    });
   });
 
   private pollSub: Subscription | null = null;
@@ -178,9 +225,7 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadOrders();
     this.pollSub = interval(15000).subscribe(() => this.loadOrders());
-    this.countdownInterval = setInterval(() => {
-      this.now.set(Date.now());
-    }, 1000);
+    this.countdownInterval = setInterval(() => this.now.set(Date.now()), 1000);
     this.connectRealtime();
   }
 
@@ -202,21 +247,21 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
   loadOrders() {
     this.isLoading.set(true);
     this.ordersApi.getActiveOrders({ per_page: 100 }).subscribe({
-      next: (orders) => {
-        this.orders.set(orders || []);
-        this.isLoading.set(false);
-      },
+      next: (orders) => { this.orders.set(orders || []); this.isLoading.set(false); },
       error: () => this.isLoading.set(false),
     });
   }
 
-  statusKey(item: OrderGroupItem): string {
-    return (item.orderStatus || 'new').toLowerCase();
+  setFilter(filter: OrderFilter) {
+    this.filter.set(filter);
+  }
+
+  tabLabel(tab: OrderFilter): string {
+    return tab === 'all' ? 'All' : tab.charAt(0).toUpperCase() + tab.slice(1);
   }
 
   statusLabel(item: OrderGroupItem): string {
-    const status = (item.orderStatus || 'new').toLowerCase();
-    return status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    return (item.orderStatus || 'new').toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
   effectiveTimerEnds(group: OrderGroup): string | undefined {
@@ -234,6 +279,15 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+
+  timerProgress(group: OrderGroup, now = Date.now()): number {
+    const item = group.items.find((i) => i.timerStartedAt && i.timerEndsAt);
+    if (!item?.timerStartedAt || !item.timerEndsAt) return 0;
+    const start = new Date(item.timerStartedAt).getTime();
+    const end = new Date(item.timerEndsAt).getTime();
+    if (end <= start) return 0;
+    return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100));
   }
 
   formatTime(iso?: string): string {

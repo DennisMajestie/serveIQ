@@ -1,162 +1,135 @@
-<div class="chef-wrapper">
-  <div class="chef-content">
-    <div class="chef-header">
-      <div>
-        <h1 class="chef-title">{{ businessName() }}</h1>
-        <p class="chef-subtitle">Kitchen Display — claim, cook, and fire orders</p>
+<div class="mesh-gradient min-h-screen font-body text-[#dce1fb]">
+  <header class="fixed top-0 w-full z-50 backdrop-blur-[32px] bg-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
+    <div class="flex items-center justify-between gap-4 px-5 py-4 sm:px-8">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-3 h-3 rounded-full bg-[#4be277] shadow-[0_0_14px_#4be277] shrink-0"></span>
+        <div class="min-w-0">
+          <h1 class="font-display text-[20px] sm:text-[26px] leading-none font-semibold text-[#4be277] truncate">{{ businessName() }}</h1>
+          <p class="text-[11px] text-[#bccbb9] mt-1">Kitchen Display · claim, cook, fire</p>
+        </div>
       </div>
-      <div class="header-actions">
-        <div class="active-chef" *ngIf="activeChef()">
-          <span class="chef-avatar">{{ initials(activeChef()) }}</span>
-          <span class="chef-identity">
-            <span class="chef-identity-label">Active chef</span>
-            <strong>{{ activeChef() }}</strong>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden sm:flex items-center gap-2 rounded-full bg-[#4be277]/15 py-1 pl-1 pr-4" *ngIf="activeChef()">
+          <span class="w-9 h-9 rounded-full bg-[#4be277] text-[#003915] font-display text-[13px] font-bold grid place-items-center">{{ initials(activeChef()) }}</span>
+          <span class="flex flex-col leading-tight">
+            <span class="text-[9px] uppercase tracking-[0.1em] text-[#bccbb9]">Active chef</span>
+            <strong class="text-[13px] font-semibold">{{ activeChef() }}</strong>
           </span>
         </div>
-        <button class="glass-btn" (click)="toggleMute()" [attr.aria-label]="muted() ? 'Unmute alerts' : 'Mute alerts'">
+        <button class="w-11 h-11 rounded-full bg-white/5 grid place-items-center text-[#dce1fb] active:scale-95 transition-transform" (click)="toggleMute()" [attr.aria-label]="muted() ? 'Unmute alerts' : 'Mute alerts'">
           <span class="material-symbols-outlined">{{ muted() ? 'volume_off' : 'volume_up' }}</span>
         </button>
-        <button class="glass-btn" (click)="logout()">
-          <span class="material-symbols-outlined">logout</span>
-          <span class="btn-label">Logout</span>
+        <button class="h-11 px-5 rounded-full bg-white/5 text-[13px] font-semibold text-[#dce1fb] active:scale-95 transition-transform" (click)="logout()">
+          <span class="material-symbols-outlined text-[18px] mr-1">logout</span>Logout
         </button>
       </div>
     </div>
+  </header>
 
-    <div class="live-strip">
-      <span class="live-dot"></span>
-      <span>Live board</span>
-      <span class="live-separator">·</span>
-      <span>{{ claimableCount() }} awaiting a chef</span>
+  <main class="pt-28 pb-24 px-5 sm:px-8 max-w-[1400px] mx-auto">
+    <div class="glass-card rounded-[24px] px-5 py-4 mb-5 text-[13px] text-[#ffb4ab] bg-[#ffb4ab]/10" *ngIf="!isKdsEnabled()">
+      <strong class="font-semibold">KDS is off for this branch.</strong> Enable <code class="font-mono">kds_enabled</code> in branch feature flags to route orders here.
     </div>
 
-    <div class="crew-strip" *ngIf="kitchenCrew().length > 0">
-      <span class="crew-label">Kitchen crew</span>
-      <span class="crew-chip" *ngFor="let member of kitchenCrew()" [class.is-me]="member.id === activeChefId()" [class.busy]="!member.isAvailable">
-        <span class="crew-dot"></span>
+    <section class="glass-card rounded-[24px] px-5 py-4 mb-5 flex flex-wrap items-center gap-2">
+      <span class="text-[10px] uppercase tracking-[0.12em] text-[#bccbb9] mr-2">Kitchen crew</span>
+      <span class="flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-[12px]" *ngFor="let member of kitchenCrew()" [ngClass]="member.id === activeChefId() ? 'bg-[#4be277]/20 text-[#4be277]' : ''">
+        <span class="w-2 h-2 rounded-full" [ngClass]="!member.isAvailable ? 'bg-[#adc6ff]' : 'bg-[#4be277]'"></span>
         {{ member.fullName }}
-        <span class="crew-count">{{ member.isAvailable ? 'Available' : member.activeOrders + ' active' }}</span>
+        <span class="text-[10px] text-[#bccbb9]">{{ member.isAvailable ? 'available' : member.activeOrders + ' cooking' }}</span>
       </span>
-    </div>
+      <span class="flex items-center gap-2 text-[11px] text-[#4be277] ml-auto">
+        <span class="w-2 h-2 rounded-full bg-[#4be277] animate-pulse"></span> Live board
+      </span>
+    </section>
 
-    <div class="disabled-banner" *ngIf="!isKdsEnabled()">
-      KDS is not enabled for this branch. Enable <code>kds_enabled</code> in branch feature flags to route orders straight to this board.
-    </div>
-
-    <div class="chef-stats">
-      <div class="stat-card prep-stat">
-        <span class="stat-icon material-symbols-outlined">cooking</span>
-        <div>
-          <div class="stat-value">{{ preparingOrders().length }}</div>
-          <div class="stat-label">Preparing</div>
-        </div>
+    <section class="grid grid-cols-3 gap-4 mb-6">
+      <div class="glass-card rounded-[28px] p-5 sm:p-6">
+        <span class="material-symbols-outlined text-[#adc6ff]">mark_as_unread</span>
+        <p class="font-display text-[28px] sm:text-[36px] leading-none font-semibold text-[#adc6ff] mt-4">{{ claimableCount() }}</p>
+        <p class="text-[11px] text-[#bccbb9] mt-2">Awaiting a chef</p>
       </div>
-      <div class="stat-card ready-stat">
-        <span class="stat-icon material-symbols-outlined">checklist</span>
-        <div>
-          <div class="stat-value">{{ readyCount() }}</div>
-          <div class="stat-label">Ready to serve</div>
-        </div>
+      <div class="glass-card rounded-[28px] p-5 sm:p-6">
+        <span class="material-symbols-outlined text-[#4be277]">cooking</span>
+        <p class="font-display text-[28px] sm:text-[36px] leading-none font-semibold text-[#4be277] mt-4">{{ preparingOrders().length }}</p>
+        <p class="text-[11px] text-[#bccbb9] mt-2">Preparing</p>
       </div>
-    </div>
+      <div class="glass-card rounded-[28px] p-5 sm:p-6">
+        <span class="material-symbols-outlined text-[#adc6ff]">checklist</span>
+        <p class="font-display text-[28px] sm:text-[36px] leading-none font-semibold text-[#adc6ff] mt-4">{{ readyCount() }}</p>
+        <p class="text-[11px] text-[#bccbb9] mt-2">Ready to serve</p>
+      </div>
+    </section>
 
-    <div class="chef-tabs">
-      <button class="chef-tab" [class.active]="activeTab() === 'preparing'" (click)="switchTab('preparing')">
-        <span class="material-symbols-outlined">cooking</span>
-        Preparing
-        @if (preparingOrders().length > 0) {
-          <span class="tab-badge">{{ preparingOrders().length }}</span>
-        }
+    <div class="flex gap-2 mb-6">
+      <button class="h-11 px-6 rounded-full text-[13px] font-semibold active:scale-95 transition-transform" [ngClass]="activeTab() === 'preparing' ? 'bg-[#4be277] text-[#003915]' : 'bg-white/5'" (click)="switchTab('preparing')">
+        Preparing <span class="opacity-70">{{ preparingOrders().length }}</span>
       </button>
-      <button class="chef-tab" [class.active]="activeTab() === 'ready'" (click)="switchTab('ready')">
-        <span class="material-symbols-outlined">checklist</span>
-        Ready to serve
-        @if (readyCount() > 0) {
-          <span class="tab-badge">{{ readyCount() }}</span>
-        }
+      <button class="h-11 px-6 rounded-full text-[13px] font-semibold active:scale-95 transition-transform" [ngClass]="activeTab() === 'ready' ? 'bg-[#4be277] text-[#003915]' : 'bg-white/5'" (click)="switchTab('ready')">
+        Ready <span class="opacity-70">{{ readyCount() }}</span>
       </button>
     </div>
 
     @if (activeTab() === 'preparing') {
-      <div class="station-filter" *ngIf="stations().length > 1">
-        <button class="station-chip" [class.active]="selectedStation() === 'All'" (click)="setStation('All')">All stations</button>
-        <button class="station-chip" *ngFor="let station of stations()" [class.active]="selectedStation() === station" (click)="setStation(station)">{{ station }}</button>
+      <div class="flex gap-2 flex-wrap mb-5" *ngIf="stations().length > 1">
+        <button class="h-9 px-4 rounded-full text-[12px] font-semibold active:scale-95 transition-transform" [ngClass]="selectedStation() === 'All' ? 'bg-[#4be277]/20 text-[#4be277]' : 'bg-white/5'" (click)="setStation('All')">All stations</button>
+        <button class="h-9 px-4 rounded-full text-[12px] font-semibold active:scale-95 transition-transform" *ngFor="let station of stations()" [ngClass]="selectedStation() === station ? 'bg-[#4be277]/20 text-[#4be277]' : 'bg-white/5'" (click)="setStation(station)">{{ station }}</button>
       </div>
 
       @if (isLoadingPreparing()) {
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+        </div>
       } @else if (visibleOrders().length === 0) {
-        <div class="empty-state">
-          <span class="material-symbols-outlined">timer_off</span>
-          <h3>No Orders Preparing</h3>
-          <p>Dispatched orders will appear here for a chef to claim.</p>
+        <div class="glass-card rounded-[28px] py-16 text-center">
+          <span class="material-symbols-outlined text-[48px] text-[#bccbb9]/40">timer_off</span>
+          <h3 class="font-display text-[18px] font-semibold mt-3">No orders on the pass</h3>
+          <p class="text-[12px] text-[#bccbb9] mt-1">Dispatched orders will appear here for a chef to claim.</p>
         </div>
       } @else {
-        <div class="order-grid">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
           @for (group of visibleOrders(); track group.tabId + group.createdAt) {
-            <div class="order-card">
-              <div class="card-head">
-                <div class="table-badge">
-                  @if (group.tabType === 'takeaway') { Takeaway Order } @else { Table {{ group.tableNumber }} }
-                  <span class="type-badge" [class.takeaway]="group.tabType === 'takeaway'">{{ group.tabType === 'takeaway' ? 'Takeaway' : 'Dine In' }}</span>
+            <article class="glass-card rounded-[28px] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.35)]">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="font-display text-[18px] font-semibold text-[#dce1fb] truncate">
+                    {{ group.tabType === 'takeaway' ? 'Takeaway' : 'Table ' + (group.tableNumber || '—') }}
+                  </p>
+                  <p class="text-[10px] uppercase tracking-[0.1em] text-[#bccbb9] mt-1">{{ group.departmentName || 'Unassigned' }} · {{ formatTime(group.createdAt) }}</p>
                 </div>
-                <span class="order-time">{{ formatTime(group.createdAt) }}</span>
+                <span class="rounded-full bg-[#adc6ff]/15 text-[#adc6ff] text-[10px] font-semibold px-3 py-1 uppercase tracking-wide shrink-0">{{ group.tabType === 'takeaway' ? 'Pack' : 'Serve' }}</span>
               </div>
-              <div class="card-body">
-                <div class="card-meta">
-                  <span class="waiter-info">
-                    <span class="material-symbols-outlined">kitchen</span>
-                    {{ group.departmentName || 'Unassigned' }}
-                  </span>
-                  <span class="waiter-info">
-                    <span class="material-symbols-outlined">person</span>
-                    {{ group.waiterName || 'Self-service' }}
-                  </span>
-                </div>
 
-                <div class="item-list">
-                  @for (item of group.items; track item.id) {
-                    <div class="item-block" [class.urgent]="getRemainingSeconds(item) <= 120 && getRemainingSeconds(item) > 0">
-                      <div class="item-row">
-                        <span class="item-qty">{{ item.quantity }}x</span>
-                        <span class="item-name">{{ item.menuItemName }}</span>
-                        <span class="status-chip" [class.claimed]="item.orderStatus === 'preparing'">{{ statusLabel(item) }}</span>
-                      </div>
-                      @if (item.notes) {
-                        <div class="item-notes">{{ item.notes }}</div>
-                      }
-                      <div class="item-foot">
-                        @if (item.acceptedByName) {
-                          <span class="chef-badge">
-                            <span class="material-symbols-outlined">person</span>
-                            Preparing by {{ item.acceptedByName }}
-                          </span>
-                        } @else {
-                          <span class="unclaimed">Unclaimed</span>
-                        }
-                        @if (item.timerEndsAt && item.orderStatus === 'preparing') {
-                          <span class="countdown" [class.urgent]="getRemainingSeconds(item) <= 60">
-                            <span class="material-symbols-outlined">timer</span>
-                            {{ formatCountdown(item) }}
-                          </span>
-                        }
-                        <span class="item-actions">
-                          <button class="btn-accept" *ngIf="canAccept(item) && !isProcessing()" (click)="openAcceptModal([item])">Accept</button>
-                          <button class="btn-bump" *ngIf="canBump(item)" (click)="bumpItem(item)">Bump</button>
-                        </span>
-                      </div>
+              <div class="mt-4 space-y-3">
+                @for (item of group.items; track item.id) {
+                  <div class="rounded-[20px] bg-white/[0.04] p-4" [ngClass]="getRemainingSeconds(item) <= 120 && getRemainingSeconds(item) > 0 ? 'bg-[#ffb4ab]/10' : ''">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-[16px] font-bold text-[#4be277]">{{ item.quantity }}x</span>
+                      <span class="flex-1 text-[14px] font-medium">{{ item.menuItemName }}</span>
+                      <span class="rounded-full bg-white/[0.08] px-3 py-1 text-[9px] font-bold uppercase tracking-[0.1em] text-[#adc6ff]">{{ statusLabel(item) }}</span>
                     </div>
-                  }
-                </div>
-
-                @if (group.items.some(i => canAccept(i))) {
-                  <button class="btn-accept-all" [disabled]="isProcessing()" (click)="openAcceptModal(group.items)">
-                    Claim all available items
-                  </button>
+                    @if (item.notes) { <p class="text-[11px] italic text-[#bccbb9] mt-2 pl-1">{{ item.notes }}</p> }
+                    <div class="flex items-center gap-2 flex-wrap mt-3">
+                      <span class="text-[11px] text-[#4be277]" *ngIf="item.acceptedByName">
+                        <span class="material-symbols-outlined text-[14px] mr-1">person</span>{{ item.acceptedByName }}
+                      </span>
+                      <span class="text-[11px] text-[#bccbb9] italic" *ngIf="!item.acceptedByName">Unclaimed</span>
+                      @if (item.timerEndsAt && item.orderStatus === 'preparing') {
+                        <span class="font-mono text-[20px] font-bold ml-auto" [ngClass]="getRemainingSeconds(item) <= 60 ? 'text-[#ffb4ab]' : 'text-[#4be277]'">{{ formatCountdown(item) }}</span>
+                      }
+                    </div>
+                    <div class="flex gap-2 mt-4">
+                      <button class="h-11 px-5 rounded-full bg-[#4be277] text-[#003915] text-[12px] font-bold active:scale-95 transition-transform" *ngIf="canAccept(item) && !isProcessing()" (click)="openAcceptModal([item])">Accept &amp; set time</button>
+                      <button class="h-11 px-5 rounded-full bg-white/10 text-[#adc6ff] text-[12px] font-bold active:scale-95 transition-transform" *ngIf="canBump(item)" (click)="bumpItem(item)">Bump to ready</button>
+                    </div>
+                  </div>
                 }
               </div>
-            </div>
+
+              @if (group.items.some(i => canAccept(i))) {
+                <button class="w-full h-11 mt-4 rounded-full bg-[#4be277]/20 text-[#4be277] text-[12px] font-bold active:scale-95 transition-transform" [disabled]="isProcessing()" (click)="openAcceptModal(group.items)">Claim all available items</button>
+              }
+            </article>
           }
         </div>
       }
@@ -164,39 +137,37 @@
 
     @if (activeTab() === 'ready') {
       @if (isLoadingReady()) {
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
       } @else if (readyOrders().length === 0) {
-        <div class="empty-state">
-          <span class="material-symbols-outlined">inventory_2</span>
-          <h3>No Orders Ready to Serve</h3>
-          <p>Items marked ready will appear here awaiting pickup.</p>
+        <div class="glass-card rounded-[28px] py-16 text-center">
+          <span class="material-symbols-outlined text-[48px] text-[#bccbb9]/40">inventory_2</span>
+          <h3 class="font-display text-[18px] font-semibold mt-3">Nothing ready right now</h3>
+          <p class="text-[12px] text-[#bccbb9] mt-1">Bumped orders wait here for pickup.</p>
         </div>
       } @else {
-        <div class="order-list">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
           @for (group of readyOrders(); track group.tabId + group.createdAt) {
-            <div class="order-card ready-card">
-              <div class="card-head">
-                <div class="table-badge">
-                  @if (group.tabType === 'takeaway') { Takeaway Order } @else { Table {{ group.tableNumber }} }
+            <article class="glass-card rounded-[28px] p-5 bg-[#adc6ff]/10">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-display text-[18px] font-semibold">{{ group.tabType === 'takeaway' ? 'Takeaway' : 'Table ' + (group.tableNumber || '—') }}</p>
+                  <p class="text-[10px] uppercase tracking-[0.1em] text-[#bccbb9] mt-1">{{ group.departmentName || 'Unassigned' }}</p>
                 </div>
-                <span class="ready-pill">Ready</span>
+                <span class="rounded-full bg-[#4be277]/20 text-[#4be277] text-[10px] font-bold px-3 py-1 uppercase tracking-wide">Ready</span>
               </div>
-              <div class="card-body">
+              <div class="mt-4 space-y-2">
                 @for (item of group.items; track item.id) {
-                  <div class="item-row">
-                    <span class="item-qty">{{ item.quantity }}x</span>
-                    <span class="item-name">{{ item.menuItemName }}</span>
-                    @if (item.acceptedByName) {
-                      <span class="chef-badge">{{ item.acceptedByName }}</span>
-                    }
+                  <div class="flex items-center gap-2 rounded-[16px] bg-white/[0.05] px-3 py-2.5 text-[13px]">
+                    <span class="font-mono font-bold text-[#4be277]">{{ item.quantity }}x</span>
+                    <span class="flex-1">{{ item.menuItemName }}</span>
+                    @if (item.acceptedByName) { <span class="text-[10px] text-[#bccbb9]">{{ item.acceptedByName }}</span> }
                   </div>
                 }
               </div>
-            </div>
+            </article>
           }
         </div>
       }
     }
-  </div>
+  </main>
 </div>
