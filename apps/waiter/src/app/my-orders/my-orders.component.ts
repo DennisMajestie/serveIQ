@@ -84,13 +84,15 @@ import { CurrencyContextService } from '../services/currency-context.service';
                 }
               </div>
 
-              @if (group.timerEndsAt) {
-                <div class="timer-row">
-                  <span class="material-symbols-outlined">schedule</span>
-                  <span>Kitchen timer</span>
-                  <strong [class.urgent]="getRemainingSeconds(group.timerEndsAt) <= 120">{{ formatCountdown(group.timerEndsAt) }}</strong>
-                </div>
-              }
+              <div class="timer-row">
+                <span class="material-symbols-outlined">schedule</span>
+                <span>Kitchen timer</span>
+                @if (effectiveTimerEnds(group); as endsAt) {
+                  <strong [class.urgent]="getRemainingSeconds(endsAt, now()) <= 120">{{ formatCountdown(endsAt, now()) }}</strong>
+                } @else {
+                  <strong class="not-started">Not started</strong>
+                }
+              </div>
             </article>
           }
         </div>
@@ -136,6 +138,7 @@ import { CurrencyContextService } from '../services/currency-context.service';
     .timer-row .material-symbols-outlined { font-size: 16px; }
     .timer-row strong { margin-left: auto; font-family: 'JetBrains Mono', monospace; color: #4be277; }
     .timer-row strong.urgent { color: #ef4444; }
+    .timer-row strong.not-started { color: #bccbb9; font-family: 'Inter', sans-serif; font-weight: 500; }
     .skeleton { height: 120px; margin: 16px 20px; border-radius: 20px; background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
     .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 24px; color: #bccbb9; }
@@ -154,6 +157,7 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
 
   orders = signal<OrderGroup[]>([]);
   isLoading = signal(false);
+  now = signal(Date.now());
   search = '';
 
   visibleOrders = computed(() => {
@@ -175,7 +179,7 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
     this.loadOrders();
     this.pollSub = interval(15000).subscribe(() => this.loadOrders());
     this.countdownInterval = setInterval(() => {
-      this.orders.update((list) => [...list]);
+      this.now.set(Date.now());
     }, 1000);
     this.connectRealtime();
   }
@@ -215,13 +219,18 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
     return status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
-  getRemainingSeconds(iso?: string): number {
-    if (!iso) return 0;
-    return Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
+  effectiveTimerEnds(group: OrderGroup): string | undefined {
+    if (group.timerEndsAt) return group.timerEndsAt;
+    return group.items.find((item) => item.timerEndsAt)?.timerEndsAt;
   }
 
-  formatCountdown(iso?: string): string {
-    const secs = this.getRemainingSeconds(iso);
+  getRemainingSeconds(iso?: string, now = Date.now()): number {
+    if (!iso) return 0;
+    return Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
+  }
+
+  formatCountdown(iso?: string, now = Date.now()): string {
+    const secs = this.getRemainingSeconds(iso, now);
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
