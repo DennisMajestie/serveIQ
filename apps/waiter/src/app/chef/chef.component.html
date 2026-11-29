@@ -44,20 +44,32 @@
     </section>
 
     <section class="grid grid-cols-3 gap-4 mb-6">
-      <div class="glass-card rounded-[28px] p-5 sm:p-6">
-        <span class="material-symbols-outlined text-[#adc6ff]">mark_as_unread</span>
-        <p class="font-display text-[28px] sm:text-[36px] leading-none font-semibold text-[#adc6ff] mt-4">{{ claimableCount() }}</p>
-        <p class="text-[11px] text-[#bccbb9] mt-2">Awaiting a chef</p>
+      <div class="glass-card rounded-[24px] px-5 py-4 flex items-center gap-4">
+        <span class="w-12 h-12 rounded-full bg-[#adc6ff]/15 text-[#adc6ff] grid place-items-center shrink-0">
+          <span class="material-symbols-outlined">mark_as_unread</span>
+        </span>
+        <div class="min-w-0">
+          <p class="font-display text-[28px] sm:text-[34px] leading-none font-semibold text-[#adc6ff]">{{ claimableCount() }}</p>
+          <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide truncate">Claimable</p>
+        </div>
       </div>
-      <div class="glass-card rounded-[28px] p-5 sm:p-6">
-        <span class="material-symbols-outlined text-[#4be277]">cooking</span>
-        <p class="font-display text-[28px] sm:text-[36px] leading-none font-semibold text-[#4be277] mt-4">{{ preparingOrders().length }}</p>
-        <p class="text-[11px] text-[#bccbb9] mt-2">Preparing</p>
+      <div class="glass-card rounded-[24px] px-5 py-4 flex items-center gap-4">
+        <span class="w-12 h-12 rounded-full bg-[#4be277]/15 text-[#4be277] grid place-items-center shrink-0">
+          <span class="material-symbols-outlined">cooking</span>
+        </span>
+        <div class="min-w-0">
+          <p class="font-display text-[28px] sm:text-[34px] leading-none font-semibold text-[#4be277]">{{ preparingOrders().length }}</p>
+          <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide truncate">Preparing</p>
+        </div>
       </div>
-      <div class="glass-card rounded-[28px] p-5 sm:p-6">
-        <span class="material-symbols-outlined text-[#adc6ff]">checklist</span>
-        <p class="font-display text-[28px] sm:text-[36px] leading-none font-semibold text-[#adc6ff] mt-4">{{ readyCount() }}</p>
-        <p class="text-[11px] text-[#bccbb9] mt-2">Ready to serve</p>
+      <div class="glass-card rounded-[24px] px-5 py-4 flex items-center gap-4">
+        <span class="w-12 h-12 rounded-full bg-[#adc6ff]/15 text-[#adc6ff] grid place-items-center shrink-0">
+          <span class="material-symbols-outlined">checklist</span>
+        </span>
+        <div class="min-w-0">
+          <p class="font-display text-[28px] sm:text-[34px] leading-none font-semibold text-[#adc6ff]">{{ readyCount() }}</p>
+          <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide truncate">Ready</p>
+        </div>
       </div>
     </section>
 

@@ -37,20 +37,32 @@ type OrderFilter = 'all' | 'pending' | 'preparing' | 'ready';
 
       <main class="pt-28 pb-36 px-5 max-w-3xl mx-auto">
         <section class="grid grid-cols-3 gap-3 mb-5">
-          <div class="glass-card rounded-[24px] p-4">
-            <span class="material-symbols-outlined text-[#4be277] text-[20px]">receipt_long</span>
-            <p class="font-display text-[26px] leading-none font-semibold mt-3">{{ orders().length }}</p>
-            <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide">Active</p>
+          <div class="glass-card rounded-[24px] px-4 py-3 flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-[#4be277]/15 text-[#4be277] grid place-items-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+            </span>
+            <div class="min-w-0">
+              <p class="font-display text-[26px] leading-none font-semibold">{{ orders().length }}</p>
+              <p class="text-[9px] text-[#bccbb9] mt-1 uppercase tracking-wide truncate">Active</p>
+            </div>
           </div>
-          <div class="glass-card rounded-[24px] p-4">
-            <span class="material-symbols-outlined text-[#adc6ff] text-[20px]">checklist</span>
-            <p class="font-display text-[26px] leading-none font-semibold mt-3 text-[#adc6ff]">{{ readyCount() }}</p>
-            <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide">Ready</p>
+          <div class="glass-card rounded-[24px] px-4 py-3 flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-[#adc6ff]/15 text-[#adc6ff] grid place-items-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]">checklist</span>
+            </span>
+            <div class="min-w-0">
+              <p class="font-display text-[26px] leading-none font-semibold text-[#adc6ff]">{{ readyCount() }}</p>
+              <p class="text-[9px] text-[#bccbb9] mt-1 uppercase tracking-wide truncate">Ready</p>
+            </div>
           </div>
-          <div class="glass-card rounded-[24px] p-4">
-            <span class="material-symbols-outlined text-[#ffb4ab] text-[20px]">schedule</span>
-            <p class="font-display text-[26px] leading-none font-semibold mt-3 text-[#ffb4ab]">{{ lateCount() }}</p>
-            <p class="text-[10px] text-[#bccbb9] mt-1.5 uppercase tracking-wide">Needs attention</p>
+          <div class="glass-card rounded-[24px] px-4 py-3 flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-[#ffb4ab]/15 text-[#ffb4ab] grid place-items-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]">schedule</span>
+            </span>
+            <div class="min-w-0">
+              <p class="font-display text-[26px] leading-none font-semibold text-[#ffb4ab]">{{ lateCount() }}</p>
+              <p class="text-[9px] text-[#bccbb9] mt-1 uppercase tracking-wide truncate">Attention</p>
+            </div>
           </div>
         </section>
 
