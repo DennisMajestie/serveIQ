@@ -888,6 +888,25 @@ export interface OrderGroup {
   items: OrderGroupItem[];
 }
 
+export interface ChefHistoryEntry {
+  id: string;
+  tabId?: string;
+  trackingCode?: string;
+  tableNumber: string;
+  tabType?: string;
+  menuItemName: string;
+  quantity: number;
+  orderStatus: string;
+  chefName?: string;
+  preparingAt?: string;
+  timerStartedAt?: string;
+  timerEndsAt?: string;
+  actualReadyTime?: string;
+  deliveredAt?: string;
+  prepSeconds?: number;
+  createdAt?: string;
+}
+
 export interface KitchenCrewMember {
   id: string;
   fullName: string;

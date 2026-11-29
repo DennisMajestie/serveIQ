@@ -100,6 +100,7 @@ export const API_CONFIG = {
       decline: '/api/v1/orders/:id/decline',
       preparing: '/api/v1/orders/preparing',
       kitchenCrew: '/api/v1/orders/kitchen-crew',
+      chefHistory: '/api/v1/orders/chef-history',
       readyForPickup: '/api/v1/orders/ready-for-pickup',
       pendingCash: '/api/v1/orders/pending-cash',
       outForDelivery: '/api/v1/orders/out-for-delivery',

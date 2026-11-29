@@ -80,6 +80,9 @@
       <button class="h-11 px-6 rounded-full text-[13px] font-semibold active:scale-95 transition-transform" [ngClass]="activeTab() === 'ready' ? 'bg-[#4be277] text-[#003915]' : 'bg-white/5'" (click)="switchTab('ready')">
         Ready <span class="opacity-70">{{ readyCount() }}</span>
       </button>
+      <button class="h-11 px-6 rounded-full text-[13px] font-semibold active:scale-95 transition-transform" [ngClass]="activeTab() === 'history' ? 'bg-[#4be277] text-[#003915]' : 'bg-white/5'" (click)="switchTab('history')">
+        History
+      </button>
     </div>
 
     @if (activeTab() === 'preparing') {
@@ -177,6 +180,36 @@
                 }
               </div>
             </article>
+          }
+        </div>
+      }
+    }
+
+    @if (activeTab() === 'history') {
+      @if (isLoadingHistory()) {
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
+      } @else if (historyOrders().length === 0) {
+        <div class="glass-card rounded-[28px] py-16 text-center">
+          <span class="material-symbols-outlined text-[48px] text-[#bccbb9]/40">history</span>
+          <h3 class="font-display text-[18px] font-semibold mt-3">No completed orders yet</h3>
+          <p class="text-[12px] text-[#bccbb9] mt-1">Orders you claim will appear here once they are ready.</p>
+        </div>
+      } @else {
+        <div class="glass-card rounded-[28px] overflow-hidden">
+          <div class="hidden md:grid grid-cols-[1fr_1fr_0.7fr_0.7fr_0.6fr] gap-4 px-6 py-4 text-[10px] uppercase tracking-[0.12em] text-[#bccbb9] bg-white/[0.06]">
+            <span>Order</span><span>Item</span><span>Status</span><span>Prep time</span><span>Completed</span>
+          </div>
+          @for (entry of historyOrders(); track entry.id) {
+            <div class="grid grid-cols-2 md:grid-cols-[1fr_1fr_0.7fr_0.7fr_0.6fr] gap-3 md:gap-4 items-center px-6 py-4 odd:bg-white/[0.03] text-[12px]">
+              <div class="min-w-0">
+                <p class="font-display font-semibold text-[14px] truncate">{{ entry.tabType === 'takeaway' ? 'Takeaway' : 'Table ' + (entry.tableNumber || '—') }}</p>
+                <code class="font-mono text-[10px] text-[#4be277] truncate block mt-1">{{ entry.trackingCode || '—' }}</code>
+              </div>
+              <p class="truncate">{{ entry.quantity }}x {{ entry.menuItemName }}</p>
+              <span class="rounded-full bg-white/[0.08] px-3 py-1 text-[9px] font-bold uppercase tracking-wide text-[#adc6ff] w-fit">{{ (entry.orderStatus || '').replace('_', ' ') }}</span>
+              <span class="font-mono text-[#4be277]">{{ formatDuration(entry.prepSeconds) }}</span>
+              <span class="text-[#bccbb9]">{{ formatTime(entry.actualReadyTime || entry.deliveredAt || entry.createdAt) }}</span>
+            </div>
           }
         </div>
       }

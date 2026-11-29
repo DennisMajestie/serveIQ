@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { BaseApiService } from './base-api.service';
 import { API_CONFIG, buildUrl } from './api.config';
 import { ENVIRONMENT_CONFIG, EnvironmentConfig } from './environment.token';
-import { OrderItem, AddOrderItemsRequest, Order, OrderGroup, KitchenCrewMember, ApproveOrderRequest, AcceptOrderRequest, DeclineOrderRequest } from '@serveiq/shared/models';
+import { OrderItem, AddOrderItemsRequest, Order, OrderGroup, ChefHistoryEntry, KitchenCrewMember, ApproveOrderRequest, AcceptOrderRequest, DeclineOrderRequest } from '@serveiq/shared/models';
 
 @Injectable({ providedIn: 'root' })
 export class OrdersApiService extends BaseApiService {
@@ -61,6 +61,13 @@ export class OrdersApiService extends BaseApiService {
 
   getPreparing(): Observable<OrderGroup[]> {
     return this.get<OrderGroup[]>(API_CONFIG.endpoints.orders.preparing);
+  }
+
+  getChefHistory(query?: { page?: number; per_page?: number }): Observable<ChefHistoryEntry[]> {
+    const queryParams: Record<string, string> = {};
+    if (query?.page) queryParams['page'] = String(query.page);
+    if (query?.per_page) queryParams['per_page'] = String(query.per_page);
+    return this.get<ChefHistoryEntry[]>(API_CONFIG.endpoints.orders.chefHistory, undefined, queryParams);
   }
 
   getKitchenCrew(): Observable<KitchenCrewMember[]> {

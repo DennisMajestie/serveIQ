@@ -7,12 +7,12 @@ import {
   BranchesApiService,
   RealtimeSocketService,
 } from '@serveiq/shared/data-access';
-import { OrderGroup, OrderGroupItem, KitchenCrewMember } from '@serveiq/shared/models';
+import { OrderGroup, OrderGroupItem, KitchenCrewMember, ChefHistoryEntry } from '@serveiq/shared/models';
 import { Socket } from 'socket.io-client';
 import Swal from 'sweetalert2';
 import { interval, Subscription } from 'rxjs';
 
-type KitchenTab = 'preparing' | 'ready';
+type KitchenTab = 'preparing' | 'ready' | 'history';
 
 @Component({
   selector: 'app-chef',
@@ -32,8 +32,10 @@ export class ChefComponent implements OnInit, OnDestroy {
   activeTab = signal<KitchenTab>('preparing');
   preparingOrders = signal<OrderGroup[]>([]);
   readyOrders = signal<OrderGroup[]>([]);
+  historyOrders = signal<ChefHistoryEntry[]>([]);
   isLoadingPreparing = signal(false);
   isLoadingReady = signal(false);
+  isLoadingHistory = signal(false);
   businessName = signal(localStorage.getItem('businessName') || 'ServeIQ');
   activeChef = signal(localStorage.getItem('userName') || '');
   activeChefId = signal('');
@@ -183,7 +185,26 @@ export class ChefComponent implements OnInit, OnDestroy {
   switchTab(tab: KitchenTab) {
     this.activeTab.set(tab);
     if (tab === 'preparing') this.loadPreparing();
-    else this.loadReady();
+    else if (tab === 'ready') this.loadReady();
+    else this.loadHistory();
+  }
+
+  loadHistory() {
+    this.isLoadingHistory.set(true);
+    this.ordersApi.getChefHistory({ per_page: 100 }).subscribe({
+      next: (items) => {
+        this.historyOrders.set(items || []);
+        this.isLoadingHistory.set(false);
+      },
+      error: () => this.isLoadingHistory.set(false),
+    });
+  }
+
+  formatDuration(seconds?: number): string {
+    if (!seconds || seconds < 0) return '—';
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return m ? `${m}m ${s.toString().padStart(2, '0')}s` : `${s}s`;
   }
 
   toggleMute() {
