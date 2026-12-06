@@ -41,6 +41,7 @@ export interface Business {
   vipSurchargePercent?: number;
   serviceChargePercent?: number;
   discountMinOrderAmount?: number;
+  discountPercent?: number;
   timezone?: string;
   subscriptionPlan?: string;
   logoUrl?: string;
@@ -94,6 +95,17 @@ export interface Table {
   status: TableStatus;
   isVip?: boolean;
   isVirtual?: boolean;
+  /**
+   * Present when the table has an open/billed tab. The tables API derives it
+   * from the tab, not from the (possibly stale) `status` column, so a waiter
+   * can tell that a table is taken even when it belongs to another waiter.
+   */
+  activeTab?: {
+    id: string;
+    status: string;
+    waiterId?: string | null;
+    waiterName?: string | null;
+  } | null;
 }
 
 export type TabStatus = 'open' | 'billed' | 'paid' | 'voided';
@@ -217,6 +229,109 @@ export enum ReservationSource {
   WALKIN = 'walkin',
   PHONE = 'phone',
   ADMIN = 'admin',
+}
+
+export enum CustomerStatus {
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+}
+
+export enum CustomerSource {
+  QR = 'qr',
+  STAFF = 'staff',
+  REFERRAL = 'referral',
+}
+
+export interface Customer {
+  id: string;
+  businessId: string;
+  originBranchId: string;
+  fullName: string;
+  phoneNumber: string;
+  phoneLast4: string;
+  email?: string | null;
+  customerCode: string;
+  referralCode: string;
+  dateOfBirth?: string | null;
+  status: CustomerStatus;
+  source: CustomerSource;
+  referredByCode?: string | null;
+  registeredAt: string;
+  createdAt: string;
+  totalVisits?: number;
+  totalSpendKobo?: number;
+  lastVisitAt?: string | null;
+  pointsBalance?: number;
+  availableRewards?: number;
+}
+
+export interface CustomerConsent {
+  marketingConsent: boolean;
+  source?: string;
+  consentedAt?: string | null;
+  withdrawnAt?: string | null;
+}
+
+export interface CustomerVisit {
+  id: string;
+  branchId: string;
+  customerId: string;
+  billId: string;
+  orderCount: number;
+  subtotalKobo: number;
+  totalKobo: number;
+  visitedAt: string;
+}
+
+export interface CustomerProfile {
+  customer: Customer;
+  consent: CustomerConsent;
+  stats: {
+    totalVisits: number;
+    totalSpendKobo: number;
+    lastVisitAt: string | null;
+    pointsBalance: number;
+    availableRewards: number;
+  };
+  visits: CustomerVisit[];
+  bills: Bill[];
+  activity: { type: string; at: string; branchId?: string; totalKobo?: number }[];
+}
+
+export interface CustomerQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  source?: string;
+  branchId?: string;
+}
+
+export interface CustomerListResponse {
+  data: Customer[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export interface RegisterCustomerRequest {
+  fullName: string;
+  phoneNumber: string;
+  email?: string;
+  dateOfBirth?: string;
+  marketingConsent?: boolean;
+  referralCode?: string;
+  branchId?: string;
+  source?: CustomerSource | string;
+}
+
+export interface UpdateCustomerRequest {
+  fullName?: string;
+  email?: string;
+  dateOfBirth?: string;
+  status?: CustomerStatus | string;
+}
+
+export interface UpdateConsentRequest {
+  marketingConsent: boolean;
 }
 
 export interface Reservation {
@@ -507,8 +622,17 @@ export interface GenerateBillRequest {
 }
 
 export interface ApplyDiscountRequest {
-  discountKobo: number;
+  discountKobo?: number;
+  discountPercent?: number;
   reason?: string;
+}
+
+export interface DiscountAward {
+  eligible: boolean;
+  percent: number;
+  amountKobo: number;
+  minOrderKobo: number;
+  remainingKobo: number;
 }
 
 export interface RecordPaymentRequest {

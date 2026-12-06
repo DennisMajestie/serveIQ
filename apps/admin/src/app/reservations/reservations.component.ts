@@ -64,7 +64,8 @@ export class ReservationsComponent implements OnInit {
         !search ||
         r.customerName.toLowerCase().includes(search) ||
         (r.customerPhone || '').toLowerCase().includes(search) ||
-        (r.confirmationCode || '').toLowerCase().includes(search);
+        (r.confirmationCode || '').toLowerCase().includes(search) ||
+        (r.specialRequests || '').toLowerCase().includes(search);
       return matchesStatus && matchesSearch;
     });
   });

@@ -310,6 +310,22 @@
   white-space: nowrap;
 }
 
+.reservation-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--on-surface);
+  word-break: break-word;
+}
+
+.empty-desc {
+  color: var(--secondary);
+}
+
 .source-pill.walkin {
   background: color-mix(in srgb, var(--primary) 12%, transparent);
   color: var(--primary);

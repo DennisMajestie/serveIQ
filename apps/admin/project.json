@@ -84,7 +84,8 @@
     "test": {
       "executor": "@angular/build:unit-test",
       "options": {
-        "watch": false
+        "watch": false,
+        "setupFiles": ["apps/admin/src/test-setup.ts"]
       }
     },
     "serve-static": {

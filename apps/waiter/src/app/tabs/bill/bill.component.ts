@@ -253,56 +253,41 @@ export class BillComponent implements OnInit {
     return (this.bill()?.discountKobo ?? 0) > 0;
   }
 
+  readonly discountAward = computed(() => {
+    const business = this.businessSettings();
+    const percent = Number(business?.discountPercent ?? 0) || 0;
+    const minOrderKobo = Number(business?.discountMinOrderAmount ?? 0) || 0;
+    const subtotalKobo = this.bill()?.subtotalKobo ?? 0;
+    const eligible =
+      percent > 0 && subtotalKobo > 0 && subtotalKobo >= minOrderKobo;
+    return {
+      eligible,
+      percent,
+      amountKobo: eligible ? Math.round(subtotalKobo * (percent / 100)) : 0,
+    };
+  });
+
   applyDiscount() {
-    const currentKobo = this.bill()?.discountKobo ?? 0;
-    const currentAmount = currentKobo / 100;
+    const award = this.discountAward();
+    if (!award.eligible) return;
 
     Swal.fire({
       title: 'Apply Discount',
       html: `
-        <div style="margin-bottom: 16px; color: #a0a0a0; font-size: 14px;">
-          Enter amount in ${this.currencySymbol}
+        <div style="color: #a0a0a0; font-size: 14px; margin-bottom: 8px;">
+          This order earned <strong style="color: #4be277;">${award.percent}% off</strong>.
         </div>
-        <input
-          id="discount-input"
-          type="number"
-          min="0"
-          step="0.01"
-          value="${currentAmount || ''}"
-          style="width: 100%; padding: 14px; border-radius: 10px; border: 2px solid rgba(249,115,22,0.3); background: #1A1A1A; color: #fff; font-size: 28px; font-weight: 700; text-align: center; font-family: 'JetBrains Mono', monospace; outline: none; box-sizing: border-box;"
-          placeholder="0.00"
-        />
-        <div style="margin-top: 8px; color: #666; font-size: 12px;">
-          Max: ${this.currencySymbol}${this.formatAmount(this.subtotalNaira())}
+        <div style="color: #fff; font-size: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace;">
+          -${this.currencySymbol()}${this.formatAmount(award.amountKobo / 100)}
         </div>
       `,
       showCancelButton: true,
-      confirmButtonText: 'Apply',
+      confirmButtonText: 'Apply Discount',
       cancelButtonText: 'Cancel',
-      confirmButtonColor: '#f97316',
-      didOpen: () => {
-        const input = document.getElementById('discount-input') as HTMLInputElement;
-        if (input) {
-          input.focus();
-          input.select();
-        }
-      },
-      preConfirm: () => {
-        const input = document.getElementById('discount-input') as HTMLInputElement;
-        const value = parseFloat(input?.value);
-        if (isNaN(value) || value < 0) {
-          Swal.showValidationMessage('Please enter a valid amount');
-          return false;
-        }
-        if (value > this.subtotalNaira()) {
-          Swal.showValidationMessage('Discount cannot exceed subtotal of ' + this.currencySymbol + this.formatAmount(this.subtotalNaira()));
-          return false;
-        }
-        return Math.round(value * 100);
-      }
+      confirmButtonColor: '#4be277',
     }).then(result => {
       if (result.isConfirmed) {
-        this.applyDiscountToBill(result.value);
+        this.applyDiscountToBill(award.amountKobo, award.percent);
       }
     });
   }
@@ -323,10 +308,13 @@ export class BillComponent implements OnInit {
     });
   }
 
-  private applyDiscountToBill(discountKobo: number) {
+  private applyDiscountToBill(discountKobo: number, discountPercent?: number) {
     this.isLoading.set(true);
     this.error.set('');
-    this.billService.applyDiscount(this.tabId(), { discountKobo }).pipe(
+    const payload = discountPercent != null
+      ? { discountPercent }
+      : { discountKobo };
+    this.billService.applyDiscount(this.tabId(), payload).pipe(
       switchMap((bill) =>
         this.offlineData.getOrdersByTab(this.tabId()).pipe(
           map((items) => {
@@ -345,7 +333,7 @@ export class BillComponent implements OnInit {
           this.error.set(msg || 'Could not apply discount. Please try again.');
           return of(null);
         }
-        return from(this.offlineData.generateBill(this.tabId(), { discountKobo })).pipe(
+        return from(this.offlineData.applyDiscount(this.tabId(), discountKobo)).pipe(
           switchMap((bill) =>
             this.offlineData.getOrdersByTab(this.tabId()).pipe(
               map((items) => {

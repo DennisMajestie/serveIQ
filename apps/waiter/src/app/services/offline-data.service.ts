@@ -205,6 +205,20 @@ export class OfflineDataService {
     return result;
   }
 
+  async applyDiscount(tabId: string, discountKobo: number): Promise<any> {
+    if (!this.network.isOnline()) {
+      await this.syncEngine.queueMutation('bill', 'apply-discount', {
+        id: crypto.randomUUID(),
+        tab_id: tabId,
+        discount_kobo: discountKobo,
+      });
+      return { id: '', tab_id: tabId, discount_kobo: discountKobo, offline: true };
+    }
+    const result = await this.billsApi.applyDiscount(tabId, { discountKobo }).toPromise();
+    if (result) this.cache.upsert('bills', result);
+    return result;
+  }
+
   async recordPayment(tabId: string, payment: any): Promise<any> {
     if (!this.network.isOnline()) {
       // Deterministic per-action id keeps the sync idempotency key stable

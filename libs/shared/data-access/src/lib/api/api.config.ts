@@ -212,6 +212,16 @@ export const API_CONFIG = {
     publicTracking: '/api/v1/tracking/:code',
     publicAds: '/api/v1/public/ads/:branchId',
     publicBusinesses: '/api/v1/public/businesses',
+    // Customers
+    customers: {
+      list: '/api/v1/customers',
+      get: '/api/v1/customers/:id',
+      create: '/api/v1/customers',
+      update: '/api/v1/customers/:id',
+      consent: '/api/v1/customers/:id/consent',
+      publicRegister: '/api/v1/public/customers/register',
+      me: '/api/v1/public/customers/me',
+    },
     // Reservations
     reservations: {
       list: '/api/v1/reservations',

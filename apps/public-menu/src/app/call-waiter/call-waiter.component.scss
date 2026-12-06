@@ -158,9 +158,31 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.cw-card.arrived {
+  border: 2px solid var(--primary, #16a34a);
+  animation: cw-arrived-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes cw-arrived-glow {
+  0%, 100% {
+    border-color: var(--primary, #16a34a);
+    box-shadow:
+      0 0 0 0 rgba(22, 163, 74, 0.45),
+      0 10px 30px rgba(0, 0, 0, 0.12);
+  }
+  50% {
+    border-color: #4ade80;
+    box-shadow:
+      0 0 0 8px rgba(22, 163, 74, 0),
+      0 0 22px 4px rgba(74, 222, 128, 0.55),
+      0 10px 30px rgba(0, 0, 0, 0.12);
+  }
+}
+
 .cw-card.resolved {
   background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
   border-color: rgba(22, 163, 74, 0.2);
+  animation: none;
 }
 
 .cw-card-error {
@@ -372,6 +394,7 @@
   .cw-btn-outline,
   .cw-hint,
   .cw-card,
+  .cw-card.arrived,
   .cw-table-input {
     animation: none !important;
     transition: none !important;

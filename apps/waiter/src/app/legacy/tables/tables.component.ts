@@ -45,7 +45,7 @@ export class LegacyTablesComponent implements OnInit, OnDestroy {
 
   vipOccupied = computed(() => {
     return this.vipTables().filter(t => {
-      const tab = this.openTabs().find(tab => tab.tableId === t.id);
+      const tab = this.getActiveTabForTable(t.id);
       return !!tab && (tab.status === 'open' || tab.status === 'billed');
     }).length;
   });
@@ -116,20 +116,36 @@ export class LegacyTablesComponent implements OnInit, OnDestroy {
     return status.toLowerCase();
   }
 
-  async onTableClick(table: Table) {
-    let tab = this.openTabs().find(t => t.tableId === table.id);
+  getActiveTabForTable(tableId: string): Table['activeTab'] | undefined {
+    const tab = this.openTabs().find(t => t.tableId === tableId);
+    if (tab) {
+      return {
+        id: tab.id,
+        status: tab.status,
+        waiterId: tab.waiterId ?? null,
+        waiterName: ((tab as any).waiter?.fullName) ?? null,
+      };
+    }
+    return this.tables().find(t => t.id === tableId)?.activeTab ?? undefined;
+  }
 
-    if (!tab && table.status === 'occupied') {
-      try {
-        const allTabs = await firstValueFrom(this.tabsApi.getAllTabs({ status: 'open,billed' }));
-        this.openTabs.set(Array.isArray(allTabs) ? allTabs : []);
-        tab = (Array.isArray(allTabs) ? allTabs : []).find(t => t.tableId === table.id);
-      } catch (err: any) {
-        if (isNetworkError(err)) {
-          Swal.fire({ icon: 'info', title: 'Network Error', text: 'Could not check this table. Please try again.', timer: 2500, showConfirmButton: false });
-          return;
-        }
+  async onTableClick(table: Table) {
+    const tab = this.openTabs().find(t => t.tableId === table.id);
+
+    const activeTab = this.getActiveTabForTable(table.id);
+    if (!tab && activeTab) {
+      if (activeTab.waiterId && activeTab.waiterId !== this.currentUserId) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Table Unavailable',
+          text: `This table is being served by ${activeTab.waiterName || 'another waiter'}.`,
+          timer: 2500,
+          showConfirmButton: false,
+        });
+        return;
       }
+      await this.router.navigate(['/tabs/detail', activeTab.id]);
+      return;
     }
 
     if (!tab) {
@@ -148,8 +164,8 @@ export class LegacyTablesComponent implements OnInit, OnDestroy {
             await firstValueFrom(this.tablesApi.updateTableStatus(table.id!, 'available' as any));
             this.loadTables();
             this.loadOpenTabs();
-          } catch {
-            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to reset table status' });
+          } catch (err: any) {
+            Swal.fire({ icon: 'error', title: 'Error', text: err.error?.message || 'Failed to reset table status' });
           }
         } else if (result.isDenied) {
           this.loadTables();
@@ -183,15 +199,13 @@ export class LegacyTablesComponent implements OnInit, OnDestroy {
   }
 
   getWaiterName(tableId: string): string | null {
-    const tab = this.openTabs().find(t => t.tableId === tableId);
-    if (!tab) return null;
-    return ((tab as any).waiter?.fullName) || null;
+    return this.getActiveTabForTable(tableId)?.waiterName ?? null;
   }
 
   isTabLockedByOther(table: Table): boolean {
-    const tab = this.openTabs().find(t => t.tableId === table.id);
+    const tab = this.getActiveTabForTable(table.id);
     if (!tab) return false;
-    return tab.status === 'open' && !!tab.waiterId && tab.waiterId !== this.currentUserId;
+    return (tab.status === 'open' || tab.status === 'billed') && !!tab.waiterId && tab.waiterId !== this.currentUserId;
   }
 
   openNotifications() {

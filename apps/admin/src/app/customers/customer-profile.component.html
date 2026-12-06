@@ -1,0 +1,228 @@
+<div class="page">
+  @if (loading()) {
+    <div class="state-card">Loading customer profile...</div>
+  } @else if (error()) {
+    <div class="state-card error">
+      <p>{{ error() }}</p>
+      <button class="btn-secondary" (click)="goBack()">Back to customers</button>
+    </div>
+  } @else if (!profile()) {
+    <div class="state-card">
+      <p>Customer not found</p>
+      <button class="btn-secondary" (click)="goBack()">Back to customers</button>
+    </div>
+  } @else if (profile(); as data) {
+    <div class="profile-header">
+      <div class="header-left">
+        <button class="icon-btn" (click)="goBack()" aria-label="Back to customers">
+          <span class="material-symbols-outlined">arrow_back</span>
+        </button>
+        <div>
+          <div class="title-row">
+            <h1>{{ data.customer.fullName }}</h1>
+            <span class="badge" [class.inactive]="data.customer.status === 'inactive'">
+              {{ data.customer.status }}
+            </span>
+          </div>
+          <p class="subtitle">
+            {{ data.customer.customerCode }} · {{ data.customer.phoneNumber }}
+            @if (data.customer.email) {
+              · {{ data.customer.email }}
+            }
+          </p>
+        </div>
+      </div>
+      <button
+        class="btn-secondary"
+        (click)="startEditing()"
+        *ngIf="!editing() && permissions.hasPermission('manage_customers')"
+      >
+        Edit profile
+      </button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total visits</span>
+        <strong>{{ data.stats.totalVisits }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Lifetime spend</span>
+        <strong>{{ formatKobo(data.stats.totalSpendKobo) }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Points balance</span>
+        <strong>{{ data.stats.pointsBalance }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Available rewards</span>
+        <strong>{{ data.stats.availableRewards }}</strong>
+      </div>
+    </div>
+
+    <div class="details-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Customer details</h2>
+          @if (editing()) {
+            <button class="link-btn" (click)="cancelEditing()">Cancel</button>
+          }
+        </div>
+        @if (editing()) {
+          <label class="field">
+            <span>Full name</span>
+            <input type="text" [(ngModel)]="editName" />
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" [(ngModel)]="editEmail" />
+          </label>
+          <button class="btn-primary" (click)="saveProfile()" [disabled]="!editName().trim()">Save</button>
+        } @else {
+          <dl class="details-list">
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ data.customer.phoneNumber }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{{ data.customer.email || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Date of birth</dt>
+              <dd>{{ formatDate(data.customer.dateOfBirth) }}</dd>
+            </div>
+            <div>
+              <dt>Source</dt>
+              <dd>{{ data.customer.source }}</dd>
+            </div>
+            <div>
+              <dt>Registered</dt>
+              <dd>{{ formatDate(data.customer.registeredAt) }}</dd>
+            </div>
+            <div>
+              <dt>Last visit</dt>
+              <dd>{{ formatDate(data.stats.lastVisitAt) }}</dd>
+            </div>
+          </dl>
+        }
+      </section>
+
+      <section class="panel">
+        <h2>Loyalty &amp; consent</h2>
+        <div class="referral-box">
+          <div>
+            <span class="stat-label">Referral code</span>
+            <strong>{{ data.customer.referralCode }}</strong>
+          </div>
+          <button class="btn-secondary" (click)="copyReferral()">Copy</button>
+        </div>
+        <label class="consent-row">
+          <span>
+            <strong>Marketing messages</strong>
+            <small>
+              {{ data.consent.marketingConsent ? 'Customer has opted in' : 'Customer has not opted in' }}
+            </small>
+          </span>
+          <input
+            type="checkbox"
+            [checked]="data.consent.marketingConsent"
+            [disabled]="savingConsent() || !permissions.hasPermission('manage_customers')"
+            (change)="toggleConsent()"
+          />
+        </label>
+        @if (data.consent.consentedAt) {
+          <p class="muted">Updated {{ formatDate(data.consent.consentedAt) }}</p>
+        }
+      </section>
+    </div>
+
+    <div class="section-head">
+      <h2>Visit history</h2>
+      <span class="muted">{{ data.visits.length }} visits</span>
+    </div>
+    <section class="panel table-panel">
+      @if (data.visits.length === 0) {
+        <p class="empty">No visits recorded yet.</p>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Visited</th>
+                <th>Branch</th>
+                <th>Orders</th>
+                <th>Subtotal</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (visit of data.visits; track visit.id) {
+                <tr>
+                  <td>{{ formatDate(visit.visitedAt) }}</td>
+                  <td class="muted">{{ visit.branchId }}</td>
+                  <td>{{ visit.orderCount }}</td>
+                  <td>{{ formatKobo(visit.subtotalKobo) }}</td>
+                  <td><strong>{{ formatKobo(visit.totalKobo) }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <div class="section-head">
+      <h2>Bills</h2>
+      <span class="muted">{{ data.bills.length }} bills</span>
+    </div>
+    <section class="panel table-panel">
+      @if (data.bills.length === 0) {
+        <p class="empty">No bills linked to this customer yet.</p>
+      } @else {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Created</th>
+                <th>Status</th>
+                <th>Subtotal</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (bill of data.bills; track bill.id) {
+                <tr>
+                  <td>{{ formatDate(bill.createdAt) }}</td>
+                  <td>{{ bill.paymentStatus || '—' }}</td>
+                  <td>{{ formatKobo(bill.subtotalKobo) }}</td>
+                  <td><strong>{{ formatKobo(bill.totalKobo) }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (data.activity.length > 0) {
+      <div class="section-head">
+        <h2>Recent activity</h2>
+      </div>
+      <section class="panel">
+        <ul class="activity-list">
+          @for (item of data.activity; track $index) {
+            <li>
+              <span class="activity-dot"></span>
+              <span class="muted">{{ formatDate(item.at) }}</span>
+              <strong>{{ item.type }}</strong>
+              @if (item.totalKobo !== undefined) {
+                <span>{{ formatKobo(item.totalKobo) }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

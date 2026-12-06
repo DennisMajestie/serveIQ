@@ -1,0 +1,82 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Customers</h1>
+      <p class="subtitle">Customer directory and visit history</p>
+    </div>
+    @if (permissions.hasPermission('manage_customers')) {
+      <button class="btn-primary" (click)="register()">
+        <span class="material-symbols-outlined">person_add</span>
+        Register Customer
+      </button>
+    }
+  </div>
+
+  <div class="filters">
+    <select class="branch-select" [value]="branchId()" (change)="onBranchChange($event)">
+      <option value="">All branches</option>
+      @for (b of branches(); track b.id) {
+        <option [value]="b.id">{{ b.name }}</option>
+      }
+    </select>
+    <input
+      type="search"
+      class="search"
+      placeholder="Search name, phone, code..."
+      [value]="search()"
+      (input)="onSearch($event)"
+    />
+    <select class="branch-select" [value]="status()" (change)="status.set($any($event.target).value); applyFilter()">
+      <option value="">All statuses</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+  </div>
+
+  <div class="table-card">
+    @if (loading()) {
+      <div class="state">Loading customers...</div>
+    } @else if (customers().length === 0) {
+      <div class="state">No customers found</div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Visits</th>
+              <th>Total spend</th>
+              <th>Points</th>
+              <th>Rewards</th>
+              <th>Registered</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of customers(); track c.id) {
+              <tr (click)="openProfile(c)" class="clickable">
+                <td>
+                  <strong>{{ c.fullName }}</strong>
+                  <span class="muted">{{ c.customerCode }}</span>
+                </td>
+                <td>{{ c.phoneNumber }}</td>
+                <td>{{ c.totalVisits || 0 }}</td>
+                <td>{{ formatKobo(c.totalSpendKobo || 0) }}</td>
+                <td>{{ c.pointsBalance || 0 }}</td>
+                <td>{{ c.availableRewards || 0 }}</td>
+                <td>{{ formatDate(c.registeredAt) }}</td>
+                <td><span class="badge" [class.inactive]="c.status === 'inactive'">{{ c.status }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button (click)="changePage(-1)" [disabled]="page() <= 1">Previous</button>
+        <span>Page {{ meta().page }} of {{ meta().totalPages || 1 }} · {{ meta().total }} customers</span>
+        <button (click)="changePage(1)" [disabled]="page() >= (meta().totalPages || 1)">Next</button>
+      </div>
+    }
+  </div>
+</div>

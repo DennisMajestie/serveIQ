@@ -21,6 +21,13 @@ export const appRoutes: Route[] = [
       ),
   },
   {
+    path: 'public/menu/:branchId/rewards',
+    loadComponent: () =>
+      import('./customer-rewards/customer-rewards.component').then(
+        (m) => m.CustomerRewardsComponent,
+      ),
+  },
+  {
     path: 'public/track/:code',
     loadComponent: () => import('./status-page/status-page.component').then((m) => m.StatusPageComponent),
   },

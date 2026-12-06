@@ -123,6 +123,21 @@ export const appRoutes: Route[] = [
             loadComponent: () => import('./reservations/reservations.component').then(m => m.ReservationsComponent)
           },
           {
+            path: 'customers',
+            children: [
+              {
+                path: '',
+                canActivate: [permissionGuard('view_customers')],
+                loadComponent: () => import('./customers/customers.component').then(m => m.CustomersComponent)
+              },
+              {
+                path: ':id',
+                canActivate: [permissionGuard('view_customers')],
+                loadComponent: () => import('./customers/customer-profile.component').then(m => m.CustomerProfileComponent)
+              }
+            ]
+          },
+          {
             path: 'delivery',
             canActivate: [permissionGuard('accept_delivery')],
             loadComponent: () => import('./delivery-board/delivery-board.component').then(m => m.DeliveryBoardComponent)

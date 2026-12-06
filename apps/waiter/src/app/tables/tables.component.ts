@@ -58,7 +58,7 @@ export class TablesComponent implements OnInit, OnDestroy {
 
   vipOccupied = computed(() => {
     return this.vipTables().filter(t => {
-      const tab = this.getTabForTable(t.id);
+      const tab = this.getActiveTabForTable(t.id);
       return !!tab && (tab.status === 'open' || tab.status === 'billed');
     }).length;
   });
@@ -99,18 +99,29 @@ export class TablesComponent implements OnInit, OnDestroy {
     });
   }
 
+  getActiveTabForTable(tableId: string): Table['activeTab'] | undefined {
+    const tab = this.getTabForTable(tableId);
+    if (tab) {
+      return {
+        id: tab.id,
+        status: tab.status,
+        waiterId: tab.waiterId ?? null,
+        waiterName: ((tab as any).waiter?.fullName) ?? null,
+      };
+    }
+    return this.tables().find(t => t.id === tableId)?.activeTab ?? undefined;
+  }
+
   isTabLockedByOther(table: Table): boolean {
-    const tab = this.getTabForTable(table.id);
+    const tab = this.getActiveTabForTable(table.id);
     if (!tab) {
       return false;
     }
-    return tab.status === 'open' && !!tab.waiterId && tab.waiterId !== this.currentUserId;
+    return (tab.status === 'open' || tab.status === 'billed') && !!tab.waiterId && tab.waiterId !== this.currentUserId;
   }
 
   getWaiterName(tableId: string): string | null {
-    const tab = this.getTabForTable(tableId);
-    if (!tab) return null;
-    return ((tab as any).waiter?.fullName) || null;
+    return this.getActiveTabForTable(tableId)?.waiterName ?? null;
   }
 
   private static readonly ACTIVE_ORDER_STATUSES = new Set([
@@ -322,23 +333,24 @@ export class TablesComponent implements OnInit, OnDestroy {
       Swal.fire({ icon: 'info', title: 'Out of Service', text: 'This table was merged into another table.', timer: 1800, showConfirmButton: false });
       return;
     }
-    let tab = this.getTabForTable(table.id);
+    const tab = this.getTabForTable(table.id);
 
-    if (!tab && table.status === 'occupied') {
-      try {
-        const allTabs = await firstValueFrom(this.tabsApi.getAllTabs({ status: 'open,billed' }));
-        this.openTabs.set(Array.isArray(allTabs) ? allTabs : []);
-        tab = (Array.isArray(allTabs) ? allTabs : []).find(t => {
-          if (t.tableId === table.id) return true;
-          const tableObj = (t as any).table;
-          return tableObj?.id === table.id;
+    // A table can be occupied by a tab this waiter cannot see (another waiter
+    // or a self-service QR tab). The tables API attaches that active tab, so
+    // use it instead of treating the table as a broken/orphaned row.
+    const activeTab = this.getActiveTabForTable(table.id);
+    if (!tab && activeTab) {
+      if (activeTab.waiterId && activeTab.waiterId !== this.currentUserId) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Table Unavailable',
+          text: `This table is being served by ${activeTab.waiterName || 'another waiter'}.`,
+          confirmButtonText: 'OK',
         });
-      } catch (err: any) {
-        if (isNetworkError(err)) {
-          this.showToast(NETWORK_ERROR_MESSAGE);
-          return;
-        }
+        return;
       }
+      await this.router.navigate(['/tabs/detail', activeTab.id]);
+      return;
     }
 
     if (!tab) {
@@ -362,7 +374,11 @@ export class TablesComponent implements OnInit, OnDestroy {
               this.showToast(NETWORK_ERROR_MESSAGE);
               return;
             }
-            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to reset table status' });
+            Swal.fire({
+              icon: 'error',
+              title: 'Error',
+              text: err.error?.message || 'Failed to reset table status',
+            });
           }
         } else if (result.isDenied) {
           this.loadTables();

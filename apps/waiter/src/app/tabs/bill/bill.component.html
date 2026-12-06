@@ -86,10 +86,10 @@
           <span class="material-symbols-outlined">local_offer</span>
           Remove Discount ({{ currencySymbol() }}{{ formatAmount(discountNaira()) }})
         </button>
-      } @else {
+      } @else if (discountAward().eligible) {
         <button (click)="applyDiscount()" class="w-full flex items-center justify-center gap-2 py-4 rounded-xl border border-[#4be277]/30 text-[#4be277] text-[14px] leading-none font-semibold active:scale-95 transition-all" style="font-family:'Inter',sans-serif">
           <span class="material-symbols-outlined">sell</span>
-          Apply Discount
+          Apply {{ discountAward().percent }}% Discount ({{ currencySymbol() }}{{ formatAmount(discountAward().amountKobo / 100) }})
         </button>
       }
 

@@ -96,6 +96,17 @@
       }
     </section>
 
+    <!-- Earned discount award -->
+    @if (tab.discountAward?.eligible && !(tab.discountKobo && tab.discountKobo > 0)) {
+      <div class="discount-award">
+        <span class="discount-award-icon material-symbols-outlined">sell</span>
+        <div class="discount-award-text">
+          <strong>You've earned {{ tab.discountAward?.percent }}% off</strong>
+          <p>Your waiter can apply it to this bill.</p>
+        </div>
+      </div>
+    }
+
     <!-- Total -->
     <div class="bill-summary">
       @if (tab.subtotalKobo != null) {
@@ -114,6 +125,12 @@
         <div class="summary-line">
           <span>VAT @if (tab.taxRatePercent != null) { <em>({{ tab.taxRatePercent }}%)</em> }</span>
           <span>{{ cartService.formatKobo(tab.taxKobo) }}</span>
+        </div>
+      }
+      @if (tab.discountKobo != null && tab.discountKobo > 0) {
+        <div class="summary-line discount-line">
+          <span>Discount @if (tab.discountPercent != null) { <em>({{ tab.discountPercent }}%)</em> }</span>
+          <span>-{{ cartService.formatKobo(tab.discountKobo) }}</span>
         </div>
       }
       @if (tab.deliveryFeeKobo != null && tab.deliveryFeeKobo > 0) {

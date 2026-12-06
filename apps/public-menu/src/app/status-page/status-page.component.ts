@@ -647,6 +647,12 @@ export class StatusPageComponent implements OnInit, OnDestroy {
       subtotalKobo: Number(data.subtotalKobo ?? subtotalKobo),
       serviceChargeKobo: Number(data.serviceChargeKobo ?? 0),
       taxKobo: Number(data.taxKobo ?? 0),
+      discountKobo: Number(data.discountKobo ?? 0),
+      serviceChargePercent: data.serviceChargePercent == null ? undefined : Number(data.serviceChargePercent),
+      taxRatePercent: data.taxRatePercent == null ? undefined : Number(data.taxRatePercent),
+      discountPercent: data.discountPercent == null ? undefined : Number(data.discountPercent),
+      discountMinOrderAmount: data.discountMinOrderAmount == null ? undefined : Number(data.discountMinOrderAmount),
+      discountAward: data.discountAward ?? null,
       orders: (data.orders || []).map((o: any) => ({
         id: o.id,
         menuItemId: o.menuItemId || '',

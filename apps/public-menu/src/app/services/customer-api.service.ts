@@ -1,7 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpBackend, HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { snakeToCamel } from '@serveiq/shared/models';
+import {
+  CustomerProfile,
+  RegisterCustomerRequest,
+  snakeToCamel,
+} from '@serveiq/shared/models';
 import { ENVIRONMENT_CONFIG } from '@serveiq/shared/data-access';
 
 export interface OpenTabResponse {
@@ -72,6 +76,14 @@ export interface TabDeliveryInfo {
   deliveredAt?: string | null;
 }
 
+export interface DiscountAward {
+  eligible: boolean;
+  percent: number;
+  amountKobo: number;
+  minOrderKobo: number;
+  remainingKobo: number;
+}
+
 export interface TabStatusResponse {
   id: string;
   tableId: string;
@@ -91,8 +103,12 @@ export interface TabStatusResponse {
   subtotalKobo?: number;
   serviceChargeKobo?: number;
   taxKobo?: number;
+  discountKobo?: number;
   serviceChargePercent?: number;
   taxRatePercent?: number;
+  discountPercent?: number;
+  discountMinOrderAmount?: number;
+  discountAward?: DiscountAward | null;
   orders: {
     id: string;
     menuItemId: string;
@@ -118,6 +134,16 @@ export interface TrackingData {
   tabType?: string;
   trackingGeneratedAt: string;
   overallStatus?: string;
+  totalKobo?: number;
+  subtotalKobo?: number;
+  serviceChargeKobo?: number;
+  taxKobo?: number;
+  discountKobo?: number;
+  serviceChargePercent?: number;
+  taxRatePercent?: number;
+  discountPercent?: number;
+  discountMinOrderAmount?: number;
+  discountAward?: DiscountAward | null;
   orders: {
     id: string;
     menuItemName: string;
@@ -132,6 +158,8 @@ export interface TrackingData {
     declineReason?: string;
   }[];
 }
+
+export const CUSTOMER_TOKEN_KEY = 'serveiq_customer_token';
 
 @Injectable({ providedIn: 'root' })
 export class CustomerApiService {
@@ -331,5 +359,49 @@ export class CustomerApiService {
         return data;
       })
     );
+  }
+
+  registerCustomer(data: RegisterCustomerRequest): Observable<CustomerProfile & { accessToken: string }> {
+    const url = `${this.apiUrl}/api/v1/public/customers/register`;
+    const body: Record<string, string | boolean> = {
+      full_name: data.fullName,
+      phone_number: data.phoneNumber,
+      source: data.source || 'qr',
+    };
+    if (data.email) body['email'] = data.email;
+    if (data.dateOfBirth) body['date_of_birth'] = data.dateOfBirth;
+    if (data.marketingConsent) body['marketing_consent'] = true;
+    if (data.referralCode) body['referral_code'] = data.referralCode;
+    if (data.branchId) body['branch_id'] = data.branchId;
+    return this.http.post<any>(url, body).pipe(
+      map(res => {
+        let payload = res && typeof res === 'object' && 'data' in res ? res.data : res;
+        while (payload && typeof payload === 'object' && 'data' in payload) payload = payload.data;
+        return snakeToCamel<CustomerProfile & { accessToken: string }>(payload);
+      })
+    );
+  }
+
+  getCustomerProfile(token: string): Observable<CustomerProfile> {
+    const url = `${this.apiUrl}/api/v1/public/customers/me`;
+    return this.http.get<any>(url, { headers: { 'x-customer-token': token } }).pipe(
+      map(res => {
+        let payload = res && typeof res === 'object' && 'data' in res ? res.data : res;
+        while (payload && typeof payload === 'object' && 'data' in payload) payload = payload.data;
+        return snakeToCamel<CustomerProfile>(payload);
+      })
+    );
+  }
+
+  getCustomerToken(): string | null {
+    return localStorage.getItem(CUSTOMER_TOKEN_KEY);
+  }
+
+  setCustomerToken(token: string): void {
+    localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
+  }
+
+  clearCustomerToken(): void {
+    localStorage.removeItem(CUSTOMER_TOKEN_KEY);
   }
 }

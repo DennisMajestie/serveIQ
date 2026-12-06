@@ -1,0 +1,129 @@
+<div class="rewards-page">
+  <div class="top-bar">
+    <a class="round-btn" [routerLink]="['/public/menu', branchId()]" aria-label="Back to menu">
+      <span class="material-icon">arrow_back</span>
+    </a>
+    <strong>ServeIQ Rewards</strong>
+  </div>
+
+  @if (loading()) {
+    <div class="state">
+      <div class="spinner"></div>
+      <p>Loading your rewards...</p>
+    </div>
+  } @else if (profile(); as data) {
+    <div class="welcome">
+      <span class="eyebrow">Welcome back</span>
+      <h1>{{ data.customer.fullName }}</h1>
+      <p>{{ data.customer.customerCode }}</p>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="material-icon">local_fire_department</span>
+        <strong>{{ data.stats.pointsBalance }}</strong>
+        <small>Points</small>
+      </div>
+      <div class="stat-card">
+        <span class="material-icon">card_giftcard</span>
+        <strong>{{ data.stats.availableRewards }}</strong>
+        <small>Rewards</small>
+      </div>
+      <div class="stat-card">
+        <span class="material-icon">restaurant</span>
+        <strong>{{ data.stats.totalVisits }}</strong>
+        <small>Visits</small>
+      </div>
+    </div>
+
+    <section class="card referral-card">
+      <h2>Bring a friend</h2>
+      <p>Share your code. They get a warm welcome, and you earn rewards.</p>
+      <div class="code-row">
+        <code>{{ data.customer.referralCode }}</code>
+        <button type="button" class="primary-btn" (click)="copyReferral()">
+          {{ copied() ? 'Copied' : 'Copy code' }}
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Your visits</h2>
+      @if (data.visits.length === 0) {
+        <p class="empty">No visits yet. Your next meal counts.</p>
+      } @else {
+        <ul class="history-list">
+          @for (visit of data.visits; track visit.id) {
+            <li>
+              <span class="material-icon">receipt_long</span>
+              <div>
+                <strong>{{ formatDate(visit.visitedAt) }}</strong>
+                <small>{{ visit.orderCount }} items · {{ formatKobo(visit.totalKobo) }}</small>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <button type="button" class="text-btn" (click)="signOut()">Sign out</button>
+  } @else {
+    <div class="card">
+      <span class="eyebrow">Free to join</span>
+      <h1>Save every visit</h1>
+      <p class="intro">
+        Register once to keep your rewards, referral code and visit history in one place.
+      </p>
+
+      @if (error()) {
+        <p class="error-msg">{{ error() }}</p>
+      }
+
+      <form (ngSubmit)="register()">
+        <label>
+          <span>Full name</span>
+          <input
+            type="text"
+            name="fullName"
+            autocomplete="name"
+            placeholder="Your name"
+            [(ngModel)]="fullName"
+          />
+        </label>
+        <label>
+          <span>Phone number</span>
+          <input
+            type="tel"
+            name="phoneNumber"
+            autocomplete="tel"
+            placeholder="+2348012345678"
+            [(ngModel)]="phoneNumber"
+          />
+        </label>
+        <label>
+          <span>Email <small>(optional)</small></span>
+          <input
+            type="email"
+            name="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            [(ngModel)]="email"
+          />
+        </label>
+        @if (referralCode()) {
+          <p class="referral-note">
+            <span class="material-icon">card_giftcard</span>
+            Joining with referral code <strong>{{ referralCode() }}</strong>
+          </p>
+        }
+        <label class="consent">
+          <input type="checkbox" name="marketingConsent" [(ngModel)]="marketingConsent" />
+          <span>Send me occasional offers and updates</span>
+        </label>
+        <button type="submit" class="primary-btn" [disabled]="submitting()">
+          {{ submitting() ? 'Joining...' : 'Join rewards' }}
+        </button>
+      </form>
+    </div>
+  }
+</div>

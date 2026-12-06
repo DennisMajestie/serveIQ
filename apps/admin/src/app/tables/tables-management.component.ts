@@ -232,9 +232,14 @@ export class TablesManagementComponent implements OnInit, OnDestroy {
     this.tables.set([...this.tables()]);
 
     this.tableService.updateTableStatus(table.id, newStatus).subscribe({
-      error: () => {
+      error: (err) => {
         table.status = originalStatus;
         this.tables.set([...this.tables()]);
+        Swal.fire({
+          icon: 'error',
+          title: 'Cannot update table',
+          text: err.error?.message || 'Could not update table status.',
+        });
       }
     });
   }

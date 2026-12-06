@@ -73,6 +73,7 @@ navItems: { key: Section; label: string; icon: string }[] = [
   vipSurchargePercent = signal<number | null>(null);
   serviceChargePercent = signal<number | null>(null);
   discountMinOrder = signal<number | null>(null);
+  discountPercent = signal<number | null>(null);
   currency = signal('NGN');
   timezone = signal('Africa/Lagos');
   countryCode = signal('');
@@ -194,6 +195,7 @@ navItems: { key: Section; label: string; icon: string }[] = [
         this.vipSurchargePercent.set(b.vipSurchargePercent == null ? null : Number(b.vipSurchargePercent));
         this.serviceChargePercent.set(b.serviceChargePercent == null ? null : Number(b.serviceChargePercent));
         this.discountMinOrder.set(b.discountMinOrderAmount == null ? null : Number(b.discountMinOrderAmount) / 100);
+        this.discountPercent.set(b.discountPercent == null ? null : Number(b.discountPercent));
         this.currency.set(b.currency || 'NGN');
         this.timezone.set(b.timezone || 'Africa/Lagos');
         if (b.country) {
@@ -223,6 +225,7 @@ navItems: { key: Section; label: string; icon: string }[] = [
       taxRate: this.taxRate(),
       vipSurchargePercent: this.vipSurchargePercent(),
       serviceChargePercent: this.serviceChargePercent(),
+      discountPercent: this.discountPercent(),
       country: this.countryCode(),
       currency: this.currency(),
       timezone: this.timezone(),

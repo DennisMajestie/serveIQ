@@ -177,7 +177,7 @@ export class MoniepointErpApiService extends BaseApiService {
   }
 
   private unwrap<T>(res: any): T {
-    let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
+    const data = res && typeof res === 'object' && 'data' in res ? res.data : res;
     return snakeToCamel<T>(data);
   }
 }

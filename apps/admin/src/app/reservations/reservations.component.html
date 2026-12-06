@@ -68,7 +68,7 @@
       <span class="material-symbols-outlined">search</span>
       <input
         type="search"
-        placeholder="Search name, phone, code..."
+        placeholder="Search name, phone, code, description..."
         [value]="searchTerm()"
         (input)="onSearch($event)"
       />
@@ -97,6 +97,7 @@
               <th>Reserved</th>
               <th>Table</th>
               <th>Source</th>
+              <th>Description</th>
               <th>Status</th>
               <th class="actions-col">Actions</th>
             </tr>
@@ -125,6 +126,13 @@
                   <span class="source-pill" [class.walkin]="r.source === ReservationSource.WALKIN">
                     {{ r.source }}
                   </span>
+                </td>
+                <td>
+                  @if (r.specialRequests) {
+                    <span class="reservation-desc" [title]="r.specialRequests">{{ r.specialRequests }}</span>
+                  } @else {
+                    <span class="empty-desc">—</span>
+                  }
                 </td>
                 <td><span class="badge {{ statusClass(r.status) }}">{{ statusLabel(r.status) }}</span></td>
                 <td>

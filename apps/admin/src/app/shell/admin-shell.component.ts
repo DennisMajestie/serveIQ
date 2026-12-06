@@ -148,6 +148,12 @@ interface MobileTab {
                 <span>Reservations</span>
               </a>
             </li>
+            <li class="nav-item" *ngIf="permissionService.hasPermission('view_customers')">
+              <a class="nav-link" routerLink="/app/customers" routerLinkActive="active">
+                <span class="material-symbols-outlined">groups</span>
+                <span>Customers</span>
+              </a>
+            </li>
             <li class="nav-item">
               <a class="nav-link" routerLink="/app/waiter-calls" routerLinkActive="active">
                 <span class="material-symbols-outlined">room_service</span>

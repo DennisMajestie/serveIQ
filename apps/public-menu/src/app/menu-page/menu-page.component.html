@@ -42,6 +42,14 @@
           <button class="round-btn" (click)="openTypeChooser()" aria-label="Order options">
             <span class="material-icon">person</span>
           </button>
+          <button
+            class="round-btn"
+            [routerLink]="['/public/menu', cartService.branchId(), 'rewards']"
+            aria-label="Join rewards"
+            title="Rewards"
+          >
+            <span class="material-icon">card_giftcard</span>
+          </button>
         </div>
       </div>
     </header>

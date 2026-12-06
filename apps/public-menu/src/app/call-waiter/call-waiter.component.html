@@ -12,7 +12,7 @@
           </div>
         }
       } @else {
-        <div class="cw-card" [class.resolved]="status() === 'resolved'">
+        <div class="cw-card" [class.resolved]="status() === 'resolved'" [class.arrived]="status() === 'arrived'">
           <div class="cw-status">
             @switch (status()) {
               @case ('pending') { <span>✅ Your call went through — finding a waiter…</span> }
