@@ -2,11 +2,11 @@ import { Component, OnInit, OnDestroy, inject, signal, computed, ChangeDetection
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { OrdersApiService, AuthService, RealtimeSocketService } from '@serveiq/shared/data-access';
-import { OrderGroup, OrderGroupItem } from '@serveiq/shared/models';
+import { OrdersApiService, TabsApiService, AuthService, RealtimeSocketService } from '@serveiq/shared/data-access';
+import { OrderGroup, OrderGroupItem, Tab } from '@serveiq/shared/models';
 import { Socket } from 'socket.io-client';
 import Swal from 'sweetalert2';
-import { interval, Subscription } from 'rxjs';
+import { catchError, forkJoin, interval, of, Subscription } from 'rxjs';
 import { CurrencyContextService } from '../services/currency-context.service';
 
 type OrderFilter = 'all' | 'pending' | 'preparing' | 'ready';
@@ -86,7 +86,7 @@ type OrderFilter = 'all' | 'pending' | 'preparing' | 'ready';
           <div class="glass-card rounded-[28px] py-16 text-center">
             <span class="material-symbols-outlined text-[48px] text-[#bccbb9]/40">receipt_long</span>
             <h3 class="font-display text-[18px] font-semibold mt-3">Nothing here yet</h3>
-            <p class="text-[12px] text-[#bccbb9] mt-1">Orders you open appear here with their tracking codes until they are completed.</p>
+            <p class="text-[12px] text-[#bccbb9] mt-1">Tables you're serving appear here with their tracking codes until they are completed.</p>
           </div>
         } @else {
           <div class="space-y-4">
@@ -127,6 +127,12 @@ type OrderFilter = 'all' | 'pending' | 'preparing' | 'ready';
                     </div>
                     @if (item.notes) { <p class="text-[11px] italic text-[#bccbb9] pl-3">{{ item.notes }}</p> }
                   }
+                  @empty {
+                    <div class="rounded-[16px] bg-white/[0.04] px-3 py-3 text-[12px] text-[#bccbb9] flex items-center gap-2">
+                      <span class="material-symbols-outlined text-[18px]">restaurant_menu</span>
+                      No items placed yet — open the tab to add items.
+                    </div>
+                  }
                 </div>
 
                 @if (effectiveTimerEnds(group); as endsAt) {
@@ -145,6 +151,9 @@ type OrderFilter = 'all' | 'pending' | 'preparing' | 'ready';
                     <span class="material-symbols-outlined text-[16px]">schedule</span> Kitchen timer <strong class="ml-auto font-medium">Not started</strong>
                   </div>
                 }
+                <button class="mt-4 w-full h-11 rounded-full bg-[#4be277]/15 text-[#4be277] text-[12px] font-semibold active:scale-95 transition-transform" (click)="openTab(group.tabId)">
+                  Open {{ group.tabType === 'takeaway' ? 'takeaway' : 'table' }} tab
+                </button>
               </article>
             }
           </div>
@@ -189,6 +198,7 @@ type OrderFilter = 'all' | 'pending' | 'preparing' | 'ready';
 export class MyOrdersComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private ordersApi = inject(OrdersApiService);
+  private tabsApi = inject(TabsApiService);
   private authService = inject(AuthService);
   private socketSvc = inject(RealtimeSocketService);
   readonly currency = inject(CurrencyContextService);
@@ -234,6 +244,17 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
   private handlers: Record<string, (payload?: any) => void> = {};
   private branchId = localStorage.getItem('branchId') || '';
 
+  get currentUserId(): string {
+    const token = this.authService.getToken();
+    if (!token) return '';
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.userId || payload.sub || '';
+    } catch {
+      return '';
+    }
+  }
+
   ngOnInit() {
     this.loadOrders();
     this.pollSub = interval(15000).subscribe(() => this.loadOrders());
@@ -258,10 +279,58 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
 
   loadOrders() {
     this.isLoading.set(true);
-    this.ordersApi.getActiveOrders({ per_page: 100 }).subscribe({
-      next: (orders) => { this.orders.set(orders || []); this.isLoading.set(false); },
+    forkJoin({
+      orders: this.ordersApi.getActiveOrders({ per_page: 100 }).pipe(catchError(() => of([]))),
+      tabs: this.tabsApi.getAllTabs({ status: 'open,billed' }).pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: ({ orders, tabs }) => {
+        const active = orders || [];
+        const withOrders = new Set(active.map((group) => group.tabId));
+        const userId = this.currentUserId;
+        const seated = (tabs || [])
+          .filter((tab) => !withOrders.has(tab.id) && (!userId || tab.waiterId === userId))
+          .map((tab) => this.tabToGroup(tab));
+        this.orders.set([...active, ...seated]);
+        this.isLoading.set(false);
+      },
       error: () => this.isLoading.set(false),
     });
+  }
+
+  private tabToGroup(tab: Tab): OrderGroup {
+    const table = (tab as any).table;
+    const waiter = (tab as any).waiter;
+    const openedAt = tab.openedAt ? new Date(tab.openedAt as any) : new Date();
+    const orders: any[] = (tab as any).orders ?? tab.orderItems ?? [];
+    const items: OrderGroupItem[] = orders.map((order) => ({
+      id: order.id,
+      menuItemId: order.menuItemId ?? order.menu_item_id ?? '',
+      menuItemName: order.menuItemName ?? order.menu_item_name ?? 'Item',
+      quantity: Number(order.quantity ?? order.qty ?? 1),
+      unitPriceKobo: Number(order.unitPriceKobo ?? order.unit_price_kobo ?? 0),
+      subtotalKobo: Number(order.subtotalKobo ?? order.priceKobo ?? order.price_kobo ?? 0),
+      notes: order.notes,
+      orderStatus: order.orderStatus ?? order.order_status,
+    }));
+    return {
+      tabId: tab.id,
+      createdAt: (isNaN(openedAt.getTime()) ? new Date() : openedAt).toISOString(),
+      tableId: tab.tableId ?? '',
+      tableNumber: table?.tableNumber ?? table?.label ?? 'Takeaway',
+      waiterId: tab.waiterId ?? '',
+      waiterName: waiter?.fullName ?? '',
+      totalKobo: (tab as any).totalKobo ?? (tab as any).total_kobo ?? 0,
+      tabType: tab.tabType,
+      trackingCode: tab.trackingCode,
+      customerName: tab.customerName,
+      partySize: tab.partySize,
+      pickupMode: tab.pickupMode,
+      items,
+    };
+  }
+
+  openTab(tabId: string) {
+    this.router.navigate(['/tabs/detail', tabId]);
   }
 
   setFilter(filter: OrderFilter) {
