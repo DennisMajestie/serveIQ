@@ -80,9 +80,15 @@ export class CustomerRegisterFormComponent implements OnInit {
       error: (err) => {
         this.submitting.set(false);
         const status: number | undefined = err?.status ?? err?.statusCode;
+        const body = err?.error ?? err;
+        const metaMessage = body?.meta?.message;
+        const raw = err?.serverMessage
+          ?? (Array.isArray(metaMessage) ? metaMessage[0] : metaMessage)
+          ?? body?.message
+          ?? err?.message;
         const message = status === 409
           ? 'This phone number is already registered.'
-          : err?.error?.message || 'Could not register right now. Please try again.';
+          : (typeof raw === 'string' && raw ? raw : 'Could not register right now. Please try again.');
         this.error.set(message);
         this.failed.emit({ status, message });
       },
