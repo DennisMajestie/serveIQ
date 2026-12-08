@@ -1,7 +1,7 @@
 <div class="rewards-page">
   <div class="top-bar">
     <a class="round-btn" [routerLink]="['/public/menu', branchId()]" aria-label="Back to menu">
-      <span class="material-icon">arrow_back</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7" /></svg>
     </a>
     <strong>ServeIQ Rewards</strong>
   </div>
@@ -20,7 +20,7 @@
 
     <div class="stat-grid">
       <div class="stat-card">
-        <span class="material-icon">local_fire_department</span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" /></svg>
         <strong>{{ data.stats.pointsBalance }}</strong>
         <small>Points</small>
       </div>
@@ -34,7 +34,7 @@
         <small>Rewards</small>
       </div>
       <div class="stat-card">
-        <span class="material-icon">restaurant</span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V3zm2 12h12v4H6v-4z" /></svg>
         <strong>{{ data.stats.totalVisits }}</strong>
         <small>Visits</small>
       </div>
@@ -59,7 +59,7 @@
         <ul class="history-list">
           @for (visit of data.visits; track visit.id) {
             <li>
-              <span class="material-icon">receipt_long</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2zm3 5h6v2H9V7zm0 4h6v2H9v-2z" /></svg>
               <div>
                 <strong>{{ formatDate(visit.visitedAt) }}</strong>
                 <small>{{ visit.orderCount }} items · {{ formatKobo(visit.totalKobo) }}</small>
