@@ -43,6 +43,7 @@ npm run build -w apps/api
 ## Deployment
 
 - **Waiter / admin / public-menu:** Vercel, auto-deploy on push to `master` (`serve-iq-waiter.vercel.app`, `serve-iq-one.vercel.app`, `serve-iq-menu.vercel.app`).
+- **Dashboard:** `serve-iq-dashboard-sage.vercel.app` (current dashboard entry point).
 - **Marketing site:** `serveiqhq.com` (Vercel).
 - **Backend API:** Render web service at `https://serveiq-backend.onrender.com`, Swagger at `/api/docs`.
 
