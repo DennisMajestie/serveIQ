@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CartService } from '../services/cart.service';
 import { CustomerApiService, PaymentMethod, PaymentInitResponse, PaymentStatusResponse, TabStatusResponse } from '../services/customer-api.service';
 import { CallWaiterComponent } from '../call-waiter/call-waiter.component';
+import { CustomerRegisterFormComponent, CustomerRegisterFailure } from '../shared/components/customer-register-form/customer-register-form.component';
 import {
   PublicAdsApiService,
   Ad,
@@ -26,7 +27,7 @@ interface Stage {
 @Component({
   selector: 'app-status-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, CallWaiterComponent],
+  imports: [CommonModule, FormsModule, CallWaiterComponent, CustomerRegisterFormComponent],
   templateUrl: './status-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./status-page.component.scss'],
@@ -78,6 +79,50 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   reviewSubmitting = signal(false);
   reviewSubmitted = signal(false);
   private celebratedPayment = false;
+
+  // ── Post-review offer + birthday capture ───────────────────────────────────
+  // Shown only after the guest submits a review and taps Done on the thank-you
+  // state. The offer copy adapts to the rating they gave us.
+  showOfferModal = signal(false);
+  showBirthdayModal = signal(false);
+  birthdaySaved = signal(false);
+  birthdayNote = signal('');
+
+  get offerBranchId(): string {
+    return this.cartService.branchId() || '';
+  }
+
+  readonly reviewOffer = computed(() => {
+    const rating = this.reviewRating();
+    if (rating >= 4) {
+      return {
+        eyebrow: 'A little thank-you',
+        headline: 'You made our day.',
+        copy: 'Since you loved it, we saved something sweet for your next visit.',
+        perk: 'A free dessert, on us',
+        note: 'One per guest · valid on your next visit',
+        cta: 'Yes, make it personal',
+      };
+    }
+    if (rating === 3) {
+      return {
+        eyebrow: 'We heard you',
+        headline: 'Let the next one be even better.',
+        copy: 'Thanks for the honest feedback. We saved you a little something for your next visit.',
+        perk: '20% off your next order',
+        note: 'One per guest · valid on your next visit',
+        cta: 'Yes, make it personal',
+      };
+    }
+    return {
+      eyebrow: 'We can do better',
+      headline: 'Give us another chance.',
+      copy: "We're sorry we missed the mark. Let us treat you next time.",
+      perk: 'A free starter on us',
+      note: 'One per guest · valid on your next visit',
+      cta: 'Yes, make it personal',
+    };
+  });
 
   ads = signal<Ad[]>([]);
   currentAdIndex = signal(0);
@@ -431,6 +476,38 @@ export class StatusPageComponent implements OnInit, OnDestroy {
         showApiErrorToast(err, 'Failed to submit review');
       },
     });
+  }
+
+  /** Thank-you "Done" hands off to the next-visit offer instead of closing the journey. */
+  finishReview() {
+    this.closeReviewModal();
+    this.showOfferModal.set(true);
+  }
+
+  dismissOffer() {
+    this.showOfferModal.set(false);
+  }
+
+  acceptOffer() {
+    this.showOfferModal.set(false);
+    this.birthdaySaved.set(false);
+    this.birthdayNote.set('');
+    this.showBirthdayModal.set(true);
+  }
+
+  dismissBirthday() {
+    this.showBirthdayModal.set(false);
+  }
+
+  onBirthdayRegistered() {
+    this.birthdaySaved.set(true);
+  }
+
+  onBirthdayFailed(failure: CustomerRegisterFailure) {
+    if (failure.status === 409) {
+      this.birthdaySaved.set(true);
+      this.birthdayNote.set("You're already one of our regulars — show this card on your next visit and we'll take care of you.");
+    }
   }
 
   readonly currentAd = computed(() => {

@@ -126,34 +126,6 @@
 .history-list .material-icon { color: var(--accent); }
 .history-list small { display: block; color: var(--text-secondary); }
 
-form { display: grid; gap: 16px; }
-form label { display: grid; gap: 6px; }
-form label > span { font-size: 0.85rem; font-weight: 600; }
-form label > span small { color: var(--text-secondary); font-weight: 400; }
-
-input[type='text'], input[type='tel'], input[type='email'] {
-  width: 100%;
-  padding: 13px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-}
-
-.consent { display: flex !important; align-items: center; gap: 10px; }
-.consent input { accent-color: var(--primary); width: 18px; height: 18px; }
-.consent span { font-size: 0.85rem; line-height: 1.4; }
-
-.referral-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--primary) 10%, var(--bg));
-}
-
 .error-msg {
   padding: 12px 14px;
   border-radius: 12px;

@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CustomerProfile } from '@serveiq/shared/models';
 import { CustomerApiService } from '../services/customer-api.service';
+import { CustomerRegisterFormComponent } from '../shared/components/customer-register-form/customer-register-form.component';
 
 @Component({
   selector: 'app-customer-rewards',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, RouterLink, CustomerRegisterFormComponent],
   templateUrl: './customer-rewards.component.html',
   styleUrls: ['./customer-rewards.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -19,15 +19,10 @@ export class CustomerRewardsComponent implements OnInit {
 
   profile = signal<CustomerProfile | null>(null);
   loading = signal(true);
-  submitting = signal(false);
   error = signal('');
   copied = signal(false);
 
   branchId = signal('');
-  fullName = signal('');
-  phoneNumber = signal('');
-  email = signal('');
-  marketingConsent = signal(false);
   referralCode = signal('');
 
   ngOnInit() {
@@ -56,44 +51,15 @@ export class CustomerRewardsComponent implements OnInit {
     });
   }
 
-  register() {
+  onRegistered(response: CustomerProfile & { accessToken: string }) {
     this.error.set('');
-    if (!this.fullName().trim() || !this.phoneNumber().trim()) {
-      this.error.set('Enter your name and phone number to continue.');
-      return;
-    }
-    this.submitting.set(true);
-    this.customerApi
-      .registerCustomer({
-        fullName: this.fullName().trim(),
-        phoneNumber: this.phoneNumber().trim(),
-        email: this.email().trim() || undefined,
-        marketingConsent: this.marketingConsent(),
-        referralCode: this.referralCode() || undefined,
-        branchId: this.branchId() || undefined,
-        source: 'qr',
-      })
-      .subscribe({
-        next: response => {
-          this.customerApi.setCustomerToken(response.accessToken);
-          this.profile.set(response);
-          this.submitting.set(false);
-        },
-        error: () => {
-          this.error.set('Could not register right now. Please try again.');
-          this.submitting.set(false);
-        },
-      });
+    this.profile.set(response);
   }
 
   signOut() {
     this.customerApi.clearCustomerToken();
     this.profile.set(null);
     this.error.set('');
-    this.fullName.set('');
-    this.phoneNumber.set('');
-    this.email.set('');
-    this.marketingConsent.set(false);
   }
 
   async copyReferral() {

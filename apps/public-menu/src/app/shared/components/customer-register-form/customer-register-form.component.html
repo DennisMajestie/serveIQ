@@ -1,0 +1,36 @@
+<form class="register-form" (ngSubmit)="submit()">
+  <label class="register-field">
+    <span>Your name</span>
+    <input type="text" name="fullName" autocomplete="name" placeholder="e.g. Ada Okafor" maxlength="200" [(ngModel)]="fullName" />
+  </label>
+  <label class="register-field">
+    <span>Phone number</span>
+    <input type="tel" name="phoneNumber" autocomplete="tel" placeholder="+2348012345678" maxlength="30" [(ngModel)]="phoneNumber" />
+  </label>
+  @if (requireBirthday) {
+    <label class="register-field">
+      <span>Date of birth</span>
+      <input type="date" name="dateOfBirth" [max]="maxBirthdayDate" [(ngModel)]="dateOfBirth" />
+    </label>
+  }
+  <label class="register-field">
+    <span>Email <small>(optional)</small></span>
+    <input type="email" name="email" autocomplete="email" placeholder="you@example.com" maxlength="200" [(ngModel)]="email" />
+  </label>
+  @if (referralCode) {
+    <p class="register-referral">
+      <span class="material-symbols-outlined">card_giftcard</span>
+      Joining with referral code <strong>{{ referralCode }}</strong>
+    </p>
+  }
+  <label class="register-consent">
+    <input type="checkbox" name="marketingConsent" [(ngModel)]="marketingConsent" />
+    <span>{{ consentLabel }}</span>
+  </label>
+  @if (error()) {
+    <p class="register-error">{{ error() }}</p>
+  }
+  <button type="submit" class="register-submit" [disabled]="submitting()">
+    {{ submitting() ? 'Saving…' : submitLabel }}
+  </button>
+</form>

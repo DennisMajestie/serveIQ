@@ -79,51 +79,13 @@
         <p class="error-msg">{{ error() }}</p>
       }
 
-      <form (ngSubmit)="register()">
-        <label>
-          <span>Full name</span>
-          <input
-            type="text"
-            name="fullName"
-            autocomplete="name"
-            placeholder="Your name"
-            [(ngModel)]="fullName"
-          />
-        </label>
-        <label>
-          <span>Phone number</span>
-          <input
-            type="tel"
-            name="phoneNumber"
-            autocomplete="tel"
-            placeholder="+2348012345678"
-            [(ngModel)]="phoneNumber"
-          />
-        </label>
-        <label>
-          <span>Email <small>(optional)</small></span>
-          <input
-            type="email"
-            name="email"
-            autocomplete="email"
-            placeholder="you@example.com"
-            [(ngModel)]="email"
-          />
-        </label>
-        @if (referralCode()) {
-          <p class="referral-note">
-            <span class="material-icon">card_giftcard</span>
-            Joining with referral code <strong>{{ referralCode() }}</strong>
-          </p>
-        }
-        <label class="consent">
-          <input type="checkbox" name="marketingConsent" [(ngModel)]="marketingConsent" />
-          <span>Send me occasional offers and updates</span>
-        </label>
-        <button type="submit" class="primary-btn" [disabled]="submitting()">
-          {{ submitting() ? 'Joining...' : 'Join rewards' }}
-        </button>
-      </form>
+      <app-customer-register-form
+        [branchId]="branchId()"
+        [referralCode]="referralCode()"
+        source="qr"
+        submitLabel="Join rewards"
+        (registered)="onRegistered($event)"
+      />
     </div>
   }
 </div>
