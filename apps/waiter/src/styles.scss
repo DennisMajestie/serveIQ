@@ -49,6 +49,14 @@ html, body {
   width: 100%;
 }
 
+header.fixed.top-0 {
+  top: env(safe-area-inset-top, 0px);
+}
+
+footer.fixed.bottom-0:not([class*="safe-area-inset-bottom"]) {
+  bottom: env(safe-area-inset-bottom, 0px);
+}
+
 body {
   font-family: 'Inter', sans-serif;
   -webkit-tap-highlight-color: transparent;
