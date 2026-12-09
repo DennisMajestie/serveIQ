@@ -343,9 +343,17 @@ export class ChefComponent implements OnInit, OnDestroy {
     });
   }
 
+  hasCountdown(item: OrderGroupItem): boolean {
+    if (!item.timerEndsAt) return false;
+    const status = (item.orderStatus || '').toLowerCase();
+    if (['delivered', 'completed', 'declined', 'cancelled'].includes(status)) return false;
+    return Number.isFinite(new Date(item.timerEndsAt).getTime());
+  }
+
   getRemainingSeconds(item: OrderGroupItem): number {
     if (!item.timerEndsAt) return 0;
     const end = new Date(item.timerEndsAt).getTime();
+    if (!Number.isFinite(end)) return 0;
     return Math.max(0, Math.floor((end - Date.now()) / 1000));
   }
 

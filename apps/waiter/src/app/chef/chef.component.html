@@ -129,7 +129,7 @@
                         <span class="material-symbols-outlined text-[14px] mr-1">person</span>{{ item.acceptedByName }}
                       </span>
                       <span class="text-[11px] text-[#bccbb9] italic" *ngIf="!item.acceptedByName">Unclaimed</span>
-                      @if (item.timerEndsAt && item.orderStatus === 'preparing') {
+                      @if (hasCountdown(item)) {
                         <span class="font-mono text-[20px] font-bold ml-auto" [ngClass]="getRemainingSeconds(item) <= 60 ? 'text-[#ffb4ab]' : 'text-[#4be277]'">{{ formatCountdown(item) }}</span>
                       }
                     </div>

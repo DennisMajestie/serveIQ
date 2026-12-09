@@ -127,4 +127,25 @@ describe('TabDetailComponent', () => {
     const label = component.countdownLabel;
     expect(label).toMatch(/^\d{2}:\d{2}$/);
   });
+
+  it('keeps an active status while any item is not delivered', () => {
+    component.activeOrder.set({
+      items: [{ orderStatus: 'DELIVERED' }, { orderStatus: 'OUT_FOR_DELIVERY' }],
+    } as any);
+    expect(component.orderStatus()).toBe('OUT_FOR_DELIVERY');
+  });
+
+  it('shows delivered only when all items are terminal', () => {
+    component.activeOrder.set({
+      items: [{ orderStatus: 'DELIVERED' }, { orderStatus: 'COMPLETED' }],
+    } as any);
+    expect(component.orderStatus()).toBe('DELIVERED');
+  });
+
+  it('provides a per-item countdown for non-terminal timed items', () => {
+    const future = new Date(Date.now() + 120000).toISOString();
+    expect(component.hasItemCountdown({ orderStatus: 'OUT_FOR_DELIVERY', timerEndsAt: future })).toBe(true);
+    expect(component.hasItemCountdown({ orderStatus: 'DELIVERED', timerEndsAt: future })).toBe(false);
+    expect(component.itemRemainingSeconds({ timerEndsAt: future })).toBeGreaterThan(0);
+  });
 });

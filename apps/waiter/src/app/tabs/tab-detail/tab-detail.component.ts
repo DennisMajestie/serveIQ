@@ -41,9 +41,12 @@ export class TabDetailComponent implements OnInit, OnDestroy {
 
   activeOrder = signal<OrderGroup | null>(null);
   orderStatus = computed(() => {
-    const item = this.activeOrder()?.items?.[0] as any;
-    const s = item?.orderStatus || item?.order_status || null;
-    return s ? (s as string).toUpperCase() : null;
+    const statuses = (this.activeOrder()?.items ?? [])
+      .map((item: any) => (item?.orderStatus ?? item?.order_status ?? '') as string)
+      .map((s) => s.toUpperCase())
+      .filter(Boolean);
+    const terminal = ['DELIVERED', 'COMPLETED', 'DECLINED', 'CANCELLED'];
+    return statuses.find((s) => !terminal.includes(s)) ?? statuses[0] ?? null;
   });
   declineReason = computed(() => this.activeOrder()?.items[0]?.declineReason ?? null);
   timerEndsAt = computed(() => this.activeOrder()?.timerEndsAt ?? null);
@@ -151,8 +154,14 @@ export class TabDetailComponent implements OnInit, OnDestroy {
   }
 
   markDelivered() {
-    const items = this.activeOrder()?.items?.filter(i => !(i as any)._actionDone) || [];
-    if (items.length === 0) return;
+    const items = (this.activeOrder()?.items ?? []).filter((item: any) =>
+      !(item as any)._actionDone &&
+      ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(this.getOrderStatus(item)),
+    );
+    if (items.length === 0) {
+      Swal.fire({ icon: 'info', title: 'Nothing to deliver', text: 'No items are ready for delivery.', background: '#0b1220', color: '#fca5a5' });
+      return;
+    }
     Swal.fire({
       title: 'Confirm Delivery',
       text: `Mark ${items.length} item${items.length > 1 ? 's' : ''} as delivered to the customer?`,
@@ -162,21 +171,30 @@ export class TabDetailComponent implements OnInit, OnDestroy {
       cancelButtonText: 'Cancel',
     }).then(result => {
       if (!result.isConfirmed) return;
-      let completed = 0;
-      items.forEach(item => {
+      let settled = 0;
+      let failed = 0;
+      const finish = () => {
+        if (settled < items.length) return;
+        this.confirmedPickup.set(false);
+        this.readyOrderRef.set(null);
+        if (failed === 0) {
+          Swal.fire({ icon: 'success', title: 'Delivered!', timer: 1500, showConfirmButton: false });
+        }
+        this.loadTab(this.tabId());
+        this.pollOrderStatus();
+      };
+      items.forEach((item: any) => {
         this.orderService.deliverOrder(item.id).subscribe({
           next: () => {
-            (item as any)._actionDone = true;
-            completed++;
-            if (completed === items.length) {
-              this.confirmedPickup.set(false);
-              this.readyOrderRef.set(null);
-              Swal.fire({ icon: 'success', title: 'Delivered!', timer: 1500, showConfirmButton: false });
-              this.loadTab(this.tabId());
-            }
+            item._actionDone = true;
+            settled++;
+            finish();
           },
           error: (err) => {
+            failed++;
+            settled++;
             Swal.fire({ icon: 'error', title: 'Error', text: err.error?.message || 'Failed to mark delivered' });
+            finish();
           },
         });
       });
@@ -193,6 +211,30 @@ export class TabDetailComponent implements OnInit, OnDestroy {
 
   get countdownLabel(): string {
     const s = this.remainingSeconds;
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+  }
+
+  hasItemCountdown(item: any): boolean {
+    const raw = item?.timerEndsAt ?? item?.timer_ends_at;
+    if (!raw) return false;
+    if (this.isStatusFulfilled(item)) return false;
+    if (['DECLINED', 'CANCELLED'].includes(this.getOrderStatus(item))) return false;
+    return Number.isFinite(new Date(raw as any).getTime());
+  }
+
+  itemRemainingSeconds(item: any): number {
+    this.countdownTick();
+    const raw = item?.timerEndsAt ?? item?.timer_ends_at;
+    if (!raw) return 0;
+    const end = new Date(raw as any).getTime();
+    if (!Number.isFinite(end)) return 0;
+    return Math.max(0, Math.floor((end - Date.now()) / 1000));
+  }
+
+  formatItemCountdown(item: any): string {
+    const s = this.itemRemainingSeconds(item);
     const m = Math.floor(s / 60);
     const sec = s % 60;
     return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
@@ -377,28 +419,39 @@ export class TabDetailComponent implements OnInit, OnDestroy {
     const findMatch = (orders: OrderGroup[] | null) =>
       (orders || []).find(o => o.tabId === tid) || null;
 
-    const setOrder = (items: any[], status: string, trackingCode?: string | null) => {
-      this.activeOrder.set({ tabId: tid, createdAt: new Date().toISOString(), tableId: '', tableNumber: '', waiterId: '', waiterName: '', totalKobo: 0, items: items.map((o: any) => ({ ...o, orderStatus: status })), trackingCode } as any);
+    const setOrder = (items: any[], trackingCode?: string | null) => {
+      this.activeOrder.set({
+        tabId: tid,
+        createdAt: new Date().toISOString(),
+        tableId: '',
+        tableNumber: '',
+        waiterId: '',
+        waiterName: '',
+        totalKobo: 0,
+        items: items.map((o: any) => ({
+          ...o,
+          orderStatus: o.orderStatus ?? o.order_status ?? 'PENDING',
+        })),
+        trackingCode,
+      } as any);
     };
 
     const checkTabFallback = () => {
       this.offlineData.getOrdersByTab(tid).subscribe({
         next: (orders) => {
           if (!orders || orders.length === 0) return;
-          const s = ((orders[0] as any).orderStatus || (orders[0] as any).order_status || '') as string;
-          const up = s.toUpperCase();
-          // Preserve trackingCode from the first order item
+          const statuses = orders.map((o: any) =>
+            (((o as any).orderStatus || (o as any).order_status || '') as string).toUpperCase(),
+          );
+          const terminal = ['DELIVERED', 'COMPLETED', 'DECLINED', 'CANCELLED'];
           const trackingCode = (orders[0] as any).trackingCode ?? (orders[0] as any).tracking_code ?? null;
-          if (up === 'DELIVERED') {
+          if (statuses.some((s) => !terminal.includes(s))) {
+            this.confirmedPickup.set(statuses.includes('OUT_FOR_DELIVERY'));
+          } else {
             this.confirmedPickup.set(false);
             this.readyOrderRef.set(null);
-            setOrder(orders, 'DELIVERED', trackingCode);
-          } else if (up === 'OUT_FOR_DELIVERY') {
-            this.confirmedPickup.set(true);
-            setOrder(orders, 'OUT_FOR_DELIVERY', trackingCode);
-          } else if (s) {
-            setOrder(orders, up, trackingCode);
           }
+          setOrder(orders, trackingCode);
         },
         error: () => undefined,
       });
