@@ -50,12 +50,13 @@
   display: block;
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
   background-color: var(--background);
   color: var(--on-background);
   font-family: 'Inter', sans-serif;
   -webkit-tap-highlight-color: transparent;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 .material-symbols-outlined {
@@ -104,13 +105,13 @@
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 40px 24px;
-  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
   min-height: 100vh;
-  justify-content: center;
+  min-height: 100dvh;
+  justify-content: flex-start;
 }
 
 /* Header */
@@ -118,15 +119,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 40px;
+  margin-top: auto;
+  margin-bottom: clamp(20px, 4vh, 40px);
   gap: 8px;
 }
 
 .login-logo {
   display: block;
-  height: 8rem;
+  height: clamp(72px, 16vh, 128px);
   width: auto;
-  max-width: 200px;
+  max-width: min(200px, 60vw);
   object-fit: contain;
   margin-bottom: 4px;
 }
@@ -162,12 +164,12 @@
 
 .login-card {
   width: 100%;
-  border-radius: 40px;
-  padding: 24px;
+  border-radius: clamp(24px, 7vw, 40px);
+  padding: clamp(16px, 5vw, 24px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 40px;
+  gap: clamp(20px, 4vh, 40px);
 }
 
 /* Avatar Section */
@@ -183,8 +185,8 @@
 }
 
 .profile-avatar {
-  width: 96px;
-  height: 96px;
+  width: clamp(64px, 14vh, 96px);
+  height: clamp(64px, 14vh, 96px);
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid rgba(75, 226, 119, 0.2);
@@ -216,8 +218,8 @@
 
 .pin-header {
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 24px;
-  line-height: 31px;
+  font-size: clamp(20px, 5.5vw, 24px);
+  line-height: 1.25;
   font-weight: 500;
   color: var(--on-surface);
   margin: 0;
@@ -225,8 +227,8 @@
 
 .shift-info {
   font-family: 'Inter', sans-serif;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: clamp(13px, 3.5vw, 16px);
+  line-height: 1.4;
   font-weight: 400;
   color: var(--on-surface-variant);
   margin: 4px 0 0 0;
@@ -235,7 +237,7 @@
 /* PIN Indicators */
 .pin-indicators {
   display: flex;
-  gap: 16px;
+  gap: clamp(12px, 4vw, 16px);
 }
 
 .pin-dot {
@@ -272,14 +274,16 @@
 .numpad-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: clamp(12px, 4vw, 24px);
   width: 100%;
-  max-width: 280px;
+  max-width: min(280px, 100%);
 }
 
 .numpad-btn {
-  width: 72px;
-  height: 72px;
+  width: 100%;
+  max-width: 72px;
+  aspect-ratio: 1;
+  height: auto;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.05);
@@ -288,6 +292,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: manipulation;
+  user-select: none;
   transition: all 0.2s ease;
 }
 
@@ -310,8 +316,10 @@
 }
 
 .numpad-empty {
-  width: 72px;
-  height: 72px;
+  width: 100%;
+  max-width: 72px;
+  aspect-ratio: 1;
+  height: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -393,24 +401,27 @@
 
 /* Help Section */
 .help-section {
-  margin-top: 32px;
+  margin-top: clamp(16px, 3vh, 32px);
+  margin-bottom: auto;
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  gap: clamp(10px, 3vw, 16px);
 }
 
 .help-card {
-  border-radius: 24px;
-  padding: 16px;
+  border-radius: clamp(16px, 4vw, 24px);
+  padding: clamp(10px, 3vw, 16px);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: clamp(8px, 2vw, 12px);
+  touch-action: manipulation;
 }
 
 .help-icon-wrapper {
-  width: 40px;
-  height: 40px;
+  width: clamp(32px, 9vw, 40px);
+  height: clamp(32px, 9vw, 40px);
+  flex: 0 0 auto;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -493,4 +504,11 @@
 
 @keyframes redirect-spin {
   to { transform: rotate(360deg); }
+}
+
+@media (max-height: 700px) {
+  .login-logo { height: 72px; }
+  .login-header { margin-bottom: 16px; }
+  .login-card { gap: 16px; }
+  .help-section { margin-top: 16px; }
 }
