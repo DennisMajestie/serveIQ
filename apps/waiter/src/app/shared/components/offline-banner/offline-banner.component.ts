@@ -26,9 +26,9 @@ import { OfflineSyncEngine } from '@serveiq/shared/data-access';
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
-    .offline-banner { background: #f97316; color: white; text-align: center; padding: 8px 16px; font-size: 14px; font-weight: 500; }
-    .sync-banner { background: #3b82f6; color: white; text-align: center; padding: 8px 16px; font-size: 14px; font-weight: 500; cursor: pointer; }
-    .sync-error-banner { background: #ef4444; color: white; text-align: center; padding: 8px 16px; font-size: 14px; font-weight: 500; }
+    .offline-banner { background: #f59e0b; color: #020617; text-align: center; padding: 8px 16px; font-size: 13px; font-weight: 700; }
+    .sync-banner { background: #4be277; color: #020617; text-align: center; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .sync-error-banner { background: #ef4444; color: #ffffff; text-align: center; padding: 8px 16px; font-size: 13px; font-weight: 700; }
   `]
 })
 export class OfflineBannerComponent {

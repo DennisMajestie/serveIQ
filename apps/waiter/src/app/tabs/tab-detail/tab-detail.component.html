@@ -157,6 +157,9 @@
                       }
                       <div class="flex items-center gap-2 mt-1.5">
                         <span class="status-badge {{ getStatusClass(item) }}">{{ getStatusLabel(item) }}</span>
+                        @if (hasItemCountdown(item)) {
+                          <span class="font-mono text-[11px] font-bold text-[#4be277]" style="font-family:'JetBrains Mono',monospace">{{ formatItemCountdown(item) }}</span>
+                        }
                         @if (isStatusFulfilled(item) && getDeliveredAt(item)) {
                           <span class="text-[11px] leading-none text-[#bccbb9]/60" style="font-family:'JetBrains Mono',monospace">{{ getDeliveredAt(item) }}</span>
                         }

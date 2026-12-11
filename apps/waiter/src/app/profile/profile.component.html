@@ -1,55 +1,79 @@
-<div class="profile-container">
-  <header class="top-nav">
-    <div class="nav-left">
-      <h1 class="nav-title">Profile</h1>
+<div class="mesh-gradient min-h-screen text-[#dce1fb]">
+  <header class="fixed top-0 w-full z-50 backdrop-blur-[32px] bg-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
+    <div class="flex items-center justify-between px-6 py-4 max-w-3xl mx-auto">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-[#4be277]/15 text-[#4be277] grid place-items-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]">person</span>
+        </div>
+        <h1 class="font-display text-[20px] font-semibold text-[#4be277] truncate">Profile</h1>
+      </div>
     </div>
   </header>
 
-  <main class="profile-main">
+  <main class="pt-28 pb-36 px-5 max-w-3xl mx-auto">
     @if (isLoading()) {
-      <div style="display: flex; flex-direction: column; align-items: center; padding: 40px 16px;">
-        <div class="shimmer-circle" style="width: 80px; height: 80px; margin-bottom: 16px;"></div>
-        <div class="shimmer" style="width: 140px; height: 24px; margin-bottom: 8px; border-radius: 4px;"></div>
-        <div class="shimmer" style="width: 80px; height: 16px; margin-bottom: 24px; border-radius: 4px;"></div>
-        <div class="shimmer" style="width: 100%; height: 80px; margin-bottom: 24px; border-radius: 12px;"></div>
-        <div class="shimmer" style="width: 100%; height: 48px; margin-bottom: 12px; border-radius: 12px;"></div>
-        <div class="shimmer" style="width: 100%; height: 48px; border-radius: 12px;"></div>
+      <div class="flex flex-col items-center py-10">
+        <div class="shimmer-circle w-24 h-24 mb-4"></div>
+        <div class="shimmer w-40 h-6 mb-2 rounded-lg"></div>
+        <div class="shimmer w-24 h-4 mb-6 rounded-lg"></div>
+        <div class="shimmer w-full h-24 mb-4 rounded-[24px]"></div>
+        <div class="shimmer w-full h-14 mb-3 rounded-2xl"></div>
+        <div class="shimmer w-full h-14 mb-3 rounded-2xl"></div>
+        <div class="shimmer w-full h-14 rounded-2xl"></div>
       </div>
     } @else {
-      <div class="avatar-section">
-        <div class="avatar-circle">{{ getInitials() }}</div>
-        <h2 class="user-name">{{ user()?.fullName || 'Waiter' }}</h2>
-        <span class="user-role">{{ user()?.role || 'waiter' | titlecase }}</span>
-      </div>
-
-      <div class="info-card">
-        <div class="info-row">
-          <span class="info-label">Email</span>
-          <span class="info-value">{{ user()?.email || '—' }}</span>
+      <section class="glass-card rounded-[28px] p-6 flex flex-col items-center text-center">
+        <div class="w-24 h-24 rounded-full bg-gradient-to-br from-[#4be277] to-[#006e2f] border-2 border-[#4be277]/30 grid place-items-center text-[28px] font-bold text-[#003915] shadow-[0_0_30px_rgba(75,226,119,0.25)]">
+          {{ getInitials() }}
         </div>
-        <div class="info-divider"></div>
-        <div class="info-row">
-          <span class="info-label">Role</span>
-          <span class="info-value role-badge">{{ user()?.role || 'waiter' | titlecase }}</span>
+        <h2 class="font-display text-[22px] leading-[1.3] font-semibold mt-4">{{ user()?.fullName || 'Waiter' }}</h2>
+        <span class="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#4be277] mt-1">{{ user()?.role || 'waiter' | titlecase }}</span>
+      </section>
+
+      <section class="glass-card rounded-[24px] p-6 mt-5">
+        <div class="flex items-center justify-between gap-4 py-2">
+          <span class="text-[13px] text-[#bccbb9]">Email</span>
+          <span class="text-[13px] font-semibold truncate max-w-[70%]">{{ user()?.email || '—' }}</span>
         </div>
-      </div>
+        <div class="h-px bg-white/10 my-2"></div>
+        <div class="flex items-center justify-between gap-4 py-2">
+          <span class="text-[13px] text-[#bccbb9]">Role</span>
+          <span class="rounded-full bg-[#4be277]/15 text-[#4be277] px-3 py-1 text-[11px] font-bold uppercase tracking-wide">{{ user()?.role || 'waiter' | titlecase }}</span>
+        </div>
+      </section>
 
-      <div class="actions-section">
-        <button class="action-btn" (click)="toggleTheme()">
-          <span class="material-symbols-outlined">palette</span>
-          Switch to {{ uiThemeVariant === 'legacy' ? 'Modern' : 'Classic' }} Theme
+      <section class="mt-5 grid gap-3">
+        <button class="w-full h-14 rounded-2xl glass-card px-5 flex items-center gap-3 text-left active:scale-95 transition-transform" (click)="toggleTheme()">
+          <span class="material-symbols-outlined text-[#4be277]">palette</span>
+          <span class="text-[14px] font-semibold">Switch to {{ uiThemeVariant === 'legacy' ? 'Modern' : 'Classic' }} Theme</span>
         </button>
-
-        <button class="action-btn" (click)="changePin()">
-          <span class="material-symbols-outlined">lock_reset</span>
-          Change PIN
+        <button class="w-full h-14 rounded-2xl glass-card px-5 flex items-center gap-3 text-left active:scale-95 transition-transform" (click)="changePin()">
+          <span class="material-symbols-outlined text-[#4be277]">lock_reset</span>
+          <span class="text-[14px] font-semibold">Change PIN</span>
         </button>
-
-        <button class="action-btn logout" (click)="logout()">
-          <span class="material-symbols-outlined">logout</span>
-          Logout
+        <button class="w-full h-14 rounded-2xl glass-card px-5 flex items-center gap-3 text-left active:scale-95 transition-transform border border-[#ffb4ab]/20" (click)="logout()">
+          <span class="material-symbols-outlined text-[#ffb4ab]">logout</span>
+          <span class="text-[14px] font-semibold text-[#ffb4ab]">Logout</span>
         </button>
-      </div>
+      </section>
     }
   </main>
+
+  <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-md rounded-full backdrop-blur-[32px] bg-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.8)] z-50 flex justify-around items-center p-2">
+    <a routerLink="/tables" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined">grid_view</span><span class="text-[11px]">Tables</span>
+    </a>
+    <a routerLink="/my-orders" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined">receipt_long</span><span class="text-[11px]">Orders</span>
+    </a>
+    <a routerLink="/tabs/history" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined">history</span><span class="text-[11px]">History</span>
+    </a>
+    <a routerLink="/menu" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined">restaurant_menu</span><span class="text-[11px]">Menu</span>
+    </a>
+    <a routerLink="/profile" routerLinkActive="bg-[#4be277]/30 text-[#003915]" class="flex flex-col items-center justify-center px-5 py-2 rounded-full text-[#bccbb9]/70 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined">person</span><span class="text-[11px] font-semibold">Profile</span>
+    </a>
+  </nav>
 </div>

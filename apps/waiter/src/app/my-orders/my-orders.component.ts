@@ -131,6 +131,9 @@ export function isCurrentSession(createdAt: string, now = Date.now()): boolean {
                       <span class="font-mono text-[13px] font-bold text-[#4be277]">{{ item.quantity }}x</span>
                       <span class="flex-1 text-[13px]">{{ item.menuItemName }}</span>
                       <span class="rounded-full bg-white/[0.08] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#adc6ff]">{{ statusLabel(item) }}</span>
+                      @if (item.timerEndsAt) {
+                        <span class="font-mono text-[11px] font-bold text-[#4be277]">{{ itemCountdownLabel(item) }}</span>
+                      }
                     </div>
                     @if (item.notes) { <p class="text-[11px] italic text-[#bccbb9] pl-3">{{ item.notes }}</p> }
                   }
@@ -323,6 +326,7 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
       subtotalKobo: Number(order.subtotalKobo ?? order.priceKobo ?? order.price_kobo ?? 0),
       notes: order.notes,
       orderStatus: order.orderStatus ?? order.order_status,
+      timerEndsAt: order.timerEndsAt ?? order.timer_ends_at ?? undefined,
     }));
     return {
       tabId: tab.id,
@@ -355,6 +359,17 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
 
   statusLabel(item: OrderGroupItem): string {
     return (item.orderStatus || 'new').toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  itemRemainingSeconds(item: OrderGroupItem): number {
+    return this.getRemainingSeconds(item.timerEndsAt, this.now());
+  }
+
+  itemCountdownLabel(item: OrderGroupItem): string {
+    const s = this.itemRemainingSeconds(item);
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
   }
 
   effectiveTimerEnds(group: OrderGroup): string | undefined {

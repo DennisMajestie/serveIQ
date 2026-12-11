@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { AuthService, UserApiService } from '@serveiq/shared/data-access';
 import { User, UiThemeVariant } from '@serveiq/shared/models';
 import { ThemePreferenceService } from '../core/theme-preference.service';
@@ -8,7 +9,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './profile.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./profile.component.scss']
@@ -20,6 +21,14 @@ export class ProfileComponent implements OnInit {
 
   user = signal<User | null>(null);
   isLoading = signal(true);
+
+  private readonly swalTheme = {
+    background: '#0c1324',
+    color: '#dce1fb',
+    backdrop: 'rgba(2, 6, 23, 0.72)',
+    confirmButtonColor: '#4be277',
+    cancelButtonColor: '#23293c',
+  };
 
   ngOnInit() {
     this.loadProfile();
@@ -55,7 +64,7 @@ export class ProfileComponent implements OnInit {
       },
       error: () => undefined
     });
-    Swal.fire({
+    Swal.fire({ ...this.swalTheme,
       icon: 'success',
       title: newVariant === 'legacy' ? 'Classic Theme' : 'Modern Theme',
       text: 'Theme updated. Reloading...',
@@ -67,22 +76,22 @@ export class ProfileComponent implements OnInit {
   }
 
   changePin() {
-    Swal.fire({
+    Swal.fire({ ...this.swalTheme,
       title: 'Change PIN',
       html: `
-        <div style="margin-bottom: 12px; color: #a0a0a0; font-size: 14px;">Enter new 4-digit PIN</div>
+        <div style="margin-bottom: 12px; color: #bccbb9; font-size: 14px;">Enter new 4-digit PIN</div>
         <input id="pin-new" type="password" maxlength="4" inputmode="numeric" pattern="[0-9]*"
-          style="width: 100%; padding: 14px; border-radius: 10px; border: 2px solid rgba(249,115,22,0.3); background: #1A1A1A; color: #fff; font-size: 24px; font-weight: 700; text-align: center; font-family: 'JetBrains Mono', monospace; outline: none; box-sizing: border-box; letter-spacing: 8px;"
+          style="width: 100%; padding: 14px; border-radius: 10px; border: 2px solid rgba(75,226,119,0.4); background: #151b2d; color: #dce1fb; font-size: 24px; font-weight: 700; text-align: center; font-family: 'JetBrains Mono', monospace; outline: none; box-sizing: border-box; letter-spacing: 8px;"
           placeholder="• • • •" />
-        <div style="margin-top: 16px; color: #a0a0a0; font-size: 14px;">Confirm new PIN</div>
+        <div style="margin-top: 16px; color: #bccbb9; font-size: 14px;">Confirm new PIN</div>
         <input id="pin-confirm" type="password" maxlength="4" inputmode="numeric" pattern="[0-9]*"
-          style="width: 100%; padding: 14px; border-radius: 10px; border: 2px solid rgba(249,115,22,0.3); background: #1A1A1A; color: #fff; font-size: 24px; font-weight: 700; text-align: center; font-family: 'JetBrains Mono', monospace; outline: none; box-sizing: border-box; letter-spacing: 8px; margin-top: 4px;"
+          style="width: 100%; padding: 14px; border-radius: 10px; border: 2px solid rgba(75,226,119,0.4); background: #151b2d; color: #dce1fb; font-size: 24px; font-weight: 700; text-align: center; font-family: 'JetBrains Mono', monospace; outline: none; box-sizing: border-box; letter-spacing: 8px; margin-top: 4px;"
           placeholder="• • • •" />
       `,
       showCancelButton: true,
       confirmButtonText: 'Update PIN',
       cancelButtonText: 'Cancel',
-      confirmButtonColor: '#f97316',
+      confirmButtonColor: '#4be277',
       didOpen: () => {
         const first = document.getElementById('pin-new') as HTMLInputElement;
         if (first) first.focus();
@@ -113,7 +122,7 @@ export class ProfileComponent implements OnInit {
 
     this.userService.resetStaffPin(userId, newPin).subscribe({
       next: () => {
-        Swal.fire({
+        Swal.fire({ ...this.swalTheme,
           icon: 'success',
           title: 'PIN Updated',
           text: 'Your PIN has been changed successfully.',
@@ -122,7 +131,7 @@ export class ProfileComponent implements OnInit {
         });
       },
       error: () => {
-        Swal.fire({
+        Swal.fire({ ...this.swalTheme,
           icon: 'error',
           title: 'Failed',
           text: 'Could not update PIN. Please try again.'
@@ -132,7 +141,7 @@ export class ProfileComponent implements OnInit {
   }
 
   logout() {
-    Swal.fire({
+    Swal.fire({ ...this.swalTheme,
       title: 'Logout?',
       text: 'You will be returned to the login screen.',
       icon: 'question',

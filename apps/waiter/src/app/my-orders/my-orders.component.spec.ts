@@ -74,5 +74,17 @@ describe('MyOrdersComponent current-session filter', () => {
       'recent-group',
       'recent-tab',
     ]);
+    const item = {
+      id: 'i-1',
+      menuItemId: 'm-1',
+      menuItemName: 'Item',
+      quantity: 1,
+      unitPriceKobo: 100,
+      subtotalKobo: 100,
+      orderStatus: 'out_for_delivery',
+      timerEndsAt: new Date(Date.now() + 125000).toISOString(),
+    } as any;
+    expect(component.itemRemainingSeconds(item)).toBeGreaterThan(0);
+    expect(component.itemCountdownLabel(item)).toMatch(/^\d{2}:\d{2}$/);
   });
 });

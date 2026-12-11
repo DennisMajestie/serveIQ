@@ -3,8 +3,8 @@ const API_CACHE = 'serveiq-api-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/assets/icon/icon-192.png',
-  '/assets/icon/icon-512.png',
+  '/icon-192x192.png',
+  '/icon-512x512.png',
 ];
 
 self.addEventListener('install', (event) => {
