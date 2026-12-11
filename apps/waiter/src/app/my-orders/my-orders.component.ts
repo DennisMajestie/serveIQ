@@ -11,6 +11,13 @@ import { CurrencyContextService } from '../services/currency-context.service';
 
 type OrderFilter = 'all' | 'pending' | 'preparing' | 'ready';
 
+export const ACTIVE_SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function isCurrentSession(createdAt: string, now = Date.now()): boolean {
+  const created = new Date(createdAt).getTime();
+  return Number.isFinite(created) && created <= now && now - created <= ACTIVE_SESSION_WINDOW_MS;
+}
+
 @Component({
   selector: 'app-my-orders',
   standalone: true,
@@ -284,10 +291,11 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
       tabs: this.tabsApi.getAllTabs({ status: 'open,billed' }).pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ orders, tabs }) => {
-        const active = orders || [];
+        const active = (orders || []).filter((group) => isCurrentSession(group.createdAt));
         const withOrders = new Set(active.map((group) => group.tabId));
         const userId = this.currentUserId;
         const seated = (tabs || [])
+          .filter((tab) => isCurrentSession(this.sessionDate(tab)))
           .filter((tab) => !withOrders.has(tab.id) && (!userId || tab.waiterId === userId))
           .map((tab) => this.tabToGroup(tab));
         this.orders.set([...active, ...seated]);
@@ -297,10 +305,14 @@ export class MyOrdersComponent implements OnInit, OnDestroy {
     });
   }
 
+  private sessionDate(tab: any): string {
+    return tab?.opened_at ?? tab?.openedAt ?? tab?.created_at ?? tab?.createdAt ?? '';
+  }
+
   private tabToGroup(tab: Tab): OrderGroup {
     const table = (tab as any).table;
     const waiter = (tab as any).waiter;
-    const openedAt = tab.openedAt ? new Date(tab.openedAt as any) : new Date();
+    const openedAt = this.sessionDate(tab) ? new Date(this.sessionDate(tab)) : new Date();
     const orders: any[] = (tab as any).orders ?? tab.orderItems ?? [];
     const items: OrderGroupItem[] = orders.map((order) => ({
       id: order.id,
