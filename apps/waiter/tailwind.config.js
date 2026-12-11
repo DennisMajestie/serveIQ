@@ -8,8 +8,9 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: '#9d4300',
-        'primary-container': '#f97316',
+        primary: '#7A6410',
+        'primary-container': '#A58A19',
+        'brand-accent': '#DB1F63',
         secondary: '#575e70',
         'secondary-container': '#d9dff5',
         tertiary: '#006398',
@@ -28,7 +29,7 @@ module.exports = {
         'on-surface': '#151c27',
         'on-surface-variant': '#584237',
         'on-primary': '#ffffff',
-        'on-primary-container': '#582200',
+        'on-primary-container': '#1A1400',
         'on-secondary': '#ffffff',
         'on-secondary-container': '#5c6274',
         'on-tertiary': '#ffffff',
@@ -41,7 +42,7 @@ module.exports = {
         'outline-variant': '#e0c0b1',
         'inverse-surface': '#2a313d',
         'inverse-on-surface': '#ebf1ff',
-        'inverse-primary': '#ffb690',
+        'inverse-primary': '#D4B84A',
       },
       fontFamily: {
         display: ['"Space Grotesk"', 'sans-serif'],
