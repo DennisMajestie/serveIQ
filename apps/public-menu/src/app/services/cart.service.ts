@@ -1,4 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
+import { randomId } from '../shared/guest';
 
 export interface CartItem {
   menuItemId: string;
@@ -19,7 +20,11 @@ const STORAGE_KEYS = {
   deliveryDetails: 'serveiq_delivery_details',
   deliveryFeeKobo: 'serveiq_delivery_fee_kobo',
   deliveryEnabled: 'serveiq_delivery_enabled',
+  orderAttempt: 'serveiq_order_attempt',
 };
+
+/** The backend refuses more than this of one dish in a single order. */
+export const MAX_ITEM_QUANTITY = 50;
 
 export type OrderType = 'dine_in' | 'takeaway';
 
@@ -94,7 +99,7 @@ export class CartService {
     const current = this.items();
     const existing = current.find(i => i.menuItemId === menuItemId && i.notes === notes);
     if (existing) {
-      existing.quantity += 1;
+      existing.quantity = Math.min(MAX_ITEM_QUANTITY, existing.quantity + 1);
       this.items.set([...current]);
     } else {
       this.items.set([...current, { menuItemId, name, priceKobo, quantity: 1, notes }]);
@@ -115,7 +120,7 @@ export class CartService {
     const current = this.items();
     const item = current.find(i => i.menuItemId === menuItemId);
     if (item) {
-      item.quantity = quantity;
+      item.quantity = Math.min(MAX_ITEM_QUANTITY, quantity);
       this.items.set([...current]);
       this.saveCart();
     }
@@ -124,6 +129,26 @@ export class CartService {
   clearCart() {
     this.items.set([]);
     this.saveCart();
+    sessionStorage.removeItem(STORAGE_KEYS.orderAttempt);
+  }
+
+  /**
+   * Key for one checkout. Sending the same cart to the same order again (a
+   * retry after a dropped connection, even after a reload) reuses the key, so
+   * the backend can tell it is not a second order. Changing the cart, or
+   * ordering successfully, starts a new one.
+   */
+  orderAttemptKey(): string {
+    const cart = JSON.stringify([this.tabId(), this.items()]);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.orderAttempt) ?? 'null');
+      if (saved?.cart === cart && saved.key) return saved.key;
+    } catch {
+      // Unreadable: start a new attempt below.
+    }
+    const key = randomId();
+    sessionStorage.setItem(STORAGE_KEYS.orderAttempt, JSON.stringify({ cart, key }));
+    return key;
   }
 
   setSession(tabId: string, trackingCode: string, branchId: string) {
@@ -194,7 +219,12 @@ export class CartService {
 
   formatKobo(kobo: number): string {
     const info = this.currencyInfo();
-    return `${info.symbol}${(kobo / 100).toLocaleString(info.locale)}`;
+    // Whole amounts stay short; anything else shows both decimals (577.50).
+    const digits = kobo % 100 === 0 ? 0 : info.decimals;
+    return `${info.symbol}${(kobo / 100).toLocaleString(info.locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })}`;
   }
 
   formatPlain(amount: number): string {

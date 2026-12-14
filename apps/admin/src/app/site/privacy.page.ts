@@ -9,7 +9,7 @@ import { PageHeaderComponent } from './page-header.component';
   template: `
     <app-page-header
       title="Privacy Policy"
-      subtitle="Last updated: September 2026"
+      subtitle="Last updated: December 2026"
       [breadcrumbs]="[{ label: 'Home', url: 'https://serveiqhq.com' }, { label: 'Privacy' }]"
     />
     <main class="legal">
@@ -33,6 +33,7 @@ import { PageHeaderComponent } from './page-header.component';
           <li><strong>Account data</strong> — name, email address, phone number, business name and business code.</li>
           <li><strong>Staff data</strong> — staff names, roles, and hashed PINs used for waiter/supervisor/chef logins. PINs are never stored in plain text.</li>
           <li><strong>Business & operational data</strong> — menu items, prices, orders, bills, tabs, tables, shifts, stock counts and supplier records you enter into the system.</li>
+          <li><strong>End Customer data</strong> — the name, phone number and, for delivery, the address a guest types when ordering, booking or calling a waiter from the public menu, with the order itself and any review they leave. Browsing the menu needs no account and no personal details. The restaurant the guest orders from can see these details.</li>
           <li><strong>Payment data</strong> — payment references, amounts and statuses from providers such as Paystack, Moniepoint and OPay. We do not store card numbers or bank credentials on our servers.</li>
           <li><strong>Device & usage data</strong> — device identifiers bound to your login session, app version, IP address and diagnostic logs used to secure accounts.</li>
           <li><strong>Support data</strong> — messages and category you submit through the in-app feedback form, together with the page URL and user agent at time of submission.</li>
@@ -103,8 +104,8 @@ import { PageHeaderComponent } from './page-header.component';
         <h2>9. Changes & contact</h2>
         <p>
           We will notify material changes to this policy via the app or email. Questions
-          or requests can be sent to
-          <a href="mailto:privacy@serveiq.io">privacy&#64;serveiq.io</a>.
+          or requests, including requests to see or delete your details, can be sent on
+          WhatsApp to <a href="https://wa.me/2347010361332" target="_blank" rel="noopener">0701 036 1332</a>.
         </p>
       </section>
     </main>

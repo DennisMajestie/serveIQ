@@ -14,6 +14,7 @@ import {
 } from '@serveiq/shared/data-access';
 import { Bill, Tab, Table } from '@serveiq/shared/models';
 import Swal from 'sweetalert2';
+import { EarnedDiscountService } from '../../services/earned-discount.service';
 import { CurrencyContextService } from '../../services/currency-context.service';
 import { OfflineDataService } from '../../services/offline-data.service';
 import { interval, Subscription, switchMap, map, of } from 'rxjs';
@@ -35,6 +36,7 @@ export class PaymentComponent implements OnInit, OnDestroy {
   private tableService = inject(TablesApiService);
   private http = inject(HttpClient);
   private posApi = inject(PosApiService);
+  private earnedDiscount = inject(EarnedDiscountService);
   private erp = inject(MoniepointErpApiService);
   private currency = inject(CurrencyContextService);
   private offlineData = inject(OfflineDataService);
@@ -250,7 +252,25 @@ export class PaymentComponent implements OnInit, OnDestroy {
     if (!clean) this.isEditingAmount = false;
   }
 
-  confirmPayment() {
+  /**
+   * Settle earned discounts and who is paying before any money is taken. Returns
+   * true when payment can go ahead at the amount already on screen.
+   */
+  private async settleEarnedDiscount(): Promise<boolean> {
+    const outcome = await this.earnedDiscount.beforePayment(this.tabId(), this.bill());
+    if (outcome === 'ready') return true;
+    if (outcome !== 'stop') {
+      // The total has changed, so staff see the new amount and tell the guest
+      // before confirming.
+      const updated = outcome;
+      this.bill.update((b) => ({ ...(b as Bill), ...updated, orderItems: b?.orderItems ?? [] }));
+      this.currentAmount.set((updated.totalKobo / 100).toFixed(2));
+      this.isEditingAmount = false;
+    }
+    return false;
+  }
+
+  async confirmPayment() {
     if (this.pendingCount() > 0) {
       Swal.fire({
         icon: 'warning',
@@ -269,6 +289,8 @@ export class PaymentComponent implements OnInit, OnDestroy {
         Swal.fire({ icon: 'warning', title: 'Terminal Required', text: 'Please select a POS terminal to process this payment.', background: '#1e293b', color: '#fff', confirmButtonColor: '#f97316' });
         return;
       }
+
+    if (!(await this.settleEarnedDiscount())) return;
 
     Swal.fire({
       title: 'Confirm Payment?',

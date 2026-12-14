@@ -48,6 +48,8 @@
         </div>
         @if (isLoading()) {
           <div class="slots-loading"><div class="spinner"></div><p>Loading available times...</p></div>
+        } @else if (loadError()) {
+          <div class="no-slots" role="alert"><p>{{ loadError() }}</p></div>
         } @else if (slots().length === 0) {
           <div class="no-slots">
             <p>No available tables for this date/time</p>
@@ -97,6 +99,7 @@
             <label for="requests">Special Requests</label>
             <textarea id="requests" rows="3" [(ngModel)]="form().specialRequests" (ngModelChange)="form.set({...form(), specialRequests: $event})" placeholder="Window seat, high chair, birthday celebration..."></textarea>
           </div>
+          <p class="privacy-note"><a href="https://serveiqhq.com/privacy" target="_blank" rel="noopener">How we use your details</a></p>
           <div class="step-actions">
             <button type="button" class="btn-secondary" (click)="step.set('time')">Back</button>
             <button type="submit" class="btn-primary" [disabled]="isSubmitting()">{{ isSubmitting() ? 'Booking...' : 'Confirm Reservation' }}</button>
@@ -109,8 +112,18 @@
     @if (step() === 'confirm') {
       <div class="step-content confirmation">
         <div class="confirm-icon">✓</div>
-        <h2>Reservation Confirmed!</h2>
-        <p>We've sent the details to your phone. See you soon!</p>
+        @if (booking(); as b) {
+          <h2>{{ b.status === 'confirmed' ? 'Your table is booked' : 'Booking request sent' }}</h2>
+          <p>
+            {{ b.customerName }}, table for {{ b.partySize }},
+            {{ b.reservationTime | date: 'EEEE d MMMM, h:mm a' }}.
+          </p>
+          @if (b.status !== 'confirmed') {
+            <p>The restaurant still has to confirm it.</p>
+          }
+          <p>Your booking code is <strong>{{ b.confirmationCode }}</strong></p>
+          <p>Take a screenshot. You will need the code if you call the restaurant to change or cancel.</p>
+        }
         <button type="button" class="btn-primary" (click)="restart()">Book Another Table</button>
       </div>
     }

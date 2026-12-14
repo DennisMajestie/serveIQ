@@ -1,11 +1,13 @@
 import { Component, OnInit, OnDestroy, inject, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CartService } from '../services/cart.service';
-import { CustomerApiService, PaymentMethod, PaymentInitResponse, PaymentStatusResponse, TabStatusResponse } from '../services/customer-api.service';
+import { CustomerApiService, PaymentMethod, PaymentInitResponse, TabStatusResponse } from '../services/customer-api.service';
 import { CallWaiterComponent } from '../call-waiter/call-waiter.component';
-import { CustomerRegisterFormComponent, CustomerRegisterFailure } from '../shared/components/customer-register-form/customer-register-form.component';
+import { savedGuest } from '../join-table/table-guest';
+import { JoinTableComponent } from '../join-table/join-table.component';
+import { friendlyError, httpStatus, TRACKING_CODE_HINT } from '../shared/guest';
 import {
   PublicAdsApiService,
   Ad,
@@ -13,9 +15,17 @@ import {
   ENVIRONMENT_CONFIG,
 } from '@serveiq/shared/data-access';
 import { io, Socket } from 'socket.io-client';
-import { interval, Subscription, switchMap, finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 
-type StatusStep = 'ordering' | 'pending_approval' | 'preparing' | 'ready' | 'on_the_way' | 'payment' | 'paid';
+/** Normal gap between refreshes, and the longest gap while the server is unreachable. */
+const POLL_MS = 8000;
+const POLL_MAX_MS = 60000;
+
+/** Orders the kitchen will not make. They are not waited for or paid for. */
+const DROPPED = ['declined', 'cancelled'];
+const SERVED = ['delivered', 'completed'];
+
+type StatusStep = 'ordering' | 'pending_approval' | 'preparing' | 'ready' | 'on_the_way' | 'payment' | 'paid' | 'declined';
 
 interface Stage {
   key: string;
@@ -27,7 +37,7 @@ interface Stage {
 @Component({
   selector: 'app-status-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, CallWaiterComponent, CustomerRegisterFormComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent, JoinTableComponent],
   templateUrl: './status-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./status-page.component.scss'],
@@ -41,11 +51,17 @@ export class StatusPageComponent implements OnInit, OnDestroy {
 
   tabData = signal<TabStatusResponse | null>(null);
   paymentInfo = signal<PaymentInitResponse | null>(null);
-  paymentStatus = signal<PaymentStatusResponse | null>(null);
+  /** True once the server or the live channel says the money arrived. */
+  private paymentConfirmed = signal(false);
+  readonly moneyTaken = computed(
+    () => this.paymentConfirmed() || this.tabData()?.status === 'paid',
+  );
   selectedTerminalId = signal<string | null>(null);
   loading = signal(true);
   error = signal(false);
   polling = signal(false);
+  /** The last refresh failed, so what is on screen may be out of date. */
+  offline = signal(false);
   initializingPayment = signal(false);
   errorMessage = signal('');
 
@@ -80,59 +96,27 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   reviewSubmitted = signal(false);
   private celebratedPayment = false;
 
-  // ── Post-review next-visit reward ───────────────────────────────────────────
-  // Shown only after the guest submits a review and taps Done on the thank-you
-  // state. The next-visit reward leads; birthday is an optional supporting field.
-  showOfferModal = signal(false);
-  rewardSaved = signal(false);
-  rewardNote = signal('');
-
-  get offerBranchId(): string {
-    return this.cartService.branchId() || '';
-  }
-
-  readonly reviewOffer = computed(() => {
-    const rating = this.reviewRating();
-    const note = 'One per guest · valid on your next visit';
-    const hint = "Add your birthday and we'll make future visits more personal.";
-    if (rating >= 4) {
-      return {
-        eyebrow: 'A little thank-you',
-        headline: 'Your next visit is on us.',
-        copy: 'You loved it, so we saved a sweet treat for your next visit. Leave your details to claim it.',
-        perk: 'A free dessert, on us',
-        note,
-        hint,
-        cta: 'Claim my next-visit treat',
-      };
-    }
-    if (rating === 3) {
-      return {
-        eyebrow: 'We heard you',
-        headline: 'Let the next one be even better.',
-        copy: 'Thanks for the honest feedback. We saved 20% off your next order.',
-        perk: '20% off your next order',
-        note,
-        hint,
-        cta: 'Claim my next-visit discount',
-      };
-    }
-    return {
-      eyebrow: 'We can do better',
-      headline: 'Give us another chance.',
-      copy: "We're sorry we missed the mark. Let us treat you on your next visit.",
-      perk: 'A free starter on us',
-      note,
-      hint,
-      cta: 'Claim my next-visit treat',
-    };
+  /**
+   * Ask for a review once the guest has both paid and eaten. Takeaway is paid
+   * before cooking, so asking at payment meant rating food nobody had tasted.
+   */
+  private reviewWatcher = effect(() => {
+    const code = this.cartService.trackingCode();
+    if (!code || !this.moneyTaken() || !this.isServed()) return;
+    const key = `serveiq_review_asked_${code}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    this.reviewTimer = setTimeout(() => this.showReviewModal.set(true), 2500);
   });
+  private reviewTimer?: ReturnType<typeof setTimeout>;
+
 
   ads = signal<Ad[]>([]);
   currentAdIndex = signal(0);
   adRotateInterval: ReturnType<typeof setInterval> | null = null;
 
   private pollSub?: Subscription;
+  private pollTimer?: ReturnType<typeof setTimeout>;
   private paymentSub?: Subscription;
   private env = inject(ENVIRONMENT_CONFIG);
   private paymentSocket?: Socket;
@@ -143,12 +127,17 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     !this.isDispatchTab() && this.step() === 'ready' && !this.pickupConfirmed(),
   );
 
-  /** True once any order has been delivered (dine-in meal served / takeaway boxed).
-   *  Replaces the progress stepper with the served celebration. */
+  /** Orders that are still going to the guest. */
+  private readonly activeOrders = computed(() =>
+    (this.tabData()?.orders ?? []).filter(
+      (o) => !DROPPED.includes((o.orderStatus || '').toLowerCase()),
+    ),
+  );
+
+  /** Everything the guest is getting has arrived. Replaces the progress stepper. */
   readonly isServed = computed(() => {
-    const tab = this.tabData();
-    if (!tab || tab.orders.length === 0) return false;
-    return tab.orders.some(x => (x.orderStatus || '').toLowerCase() === 'delivered');
+    const orders = this.activeOrders();
+    return orders.length > 0 && orders.every((o) => SERVED.includes((o.orderStatus || '').toLowerCase()));
   });
 
   private servedCelebrated = false;
@@ -288,7 +277,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
 
   goBackToMenu() {
     const branchId = this.cartService.branchId();
-    const target = branchId ? `/public/menu/${branchId}` : '/public/menu/default';
+    const target = branchId ? `/public/menu/${branchId}` : '/';
     this.router.navigateByUrl(target);
   }
 
@@ -311,7 +300,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
           err?.error?.message ||
           err?.message ||
           'Could not confirm receipt';
-        showApiErrorToast(err, 'Confirm received failed');
+        showApiErrorToast(friendlyError(err), 'Confirm received failed');
         if (msg.toLowerCase().includes('not open')) {
           this.error.set(true);
           this.errorMessage.set(msg);
@@ -342,7 +331,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
           err?.error?.message ||
           err?.message ||
           'Could not confirm your delivery';
-        showApiErrorToast(err, 'Confirm delivery failed');
+        showApiErrorToast(friendlyError(err), 'Confirm delivery failed');
         if (msg.toLowerCase().includes('not awaiting')) {
           // Stale prompt — the delivery may already be confirmed elsewhere.
           this.api.getTabStatus(tabId, trackingCode).subscribe({
@@ -420,14 +409,9 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     if (this.celebratedPayment) return;
     this.celebratedPayment = true;
     this.cashPending.set(false);
-    // Reflect the paid state so the progress step computes 'paid' immediately.
-    this.paymentStatus.set({
-      ...(this.paymentStatus() as PaymentStatusResponse),
-      paymentStatus: 'paid',
-    } as PaymentStatusResponse);
+    this.paymentConfirmed.set(true);
     this.playSuccessChime();
     this.launchConfetti();
-    this.showReviewModal.set(true);
   }
 
   /** Cash-at-counter: register the customer's intent to pay with cash. The order
@@ -440,6 +424,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     // or already pending supervisor confirmation.
     if (!tabId || !trackingCode || this.cashPending() || this.cashSubmitting()) return;
 
+    this.notePaying();
     this.cashSubmitting.set(true);
     this.api.submitCashIntent(tabId, trackingCode).pipe(
       finalize(() => this.cashSubmitting.set(false)),
@@ -449,7 +434,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
       this.connectPaymentSocket(tabId, trackingCode);
       },
       error: (err) => {
-        showApiErrorToast(err, 'Cash payment request failed');
+        showApiErrorToast(friendlyError(err), 'Cash payment request failed');
       },
     });
   }
@@ -477,32 +462,9 @@ export class StatusPageComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.reviewSubmitting.set(false);
-        showApiErrorToast(err, 'Failed to submit review');
+        showApiErrorToast(friendlyError(err), 'Failed to submit review');
       },
     });
-  }
-
-  /** Thank-you "Done" hands off to the next-visit reward instead of closing the journey. */
-  finishReview() {
-    this.closeReviewModal();
-    this.rewardSaved.set(false);
-    this.rewardNote.set('');
-    this.showOfferModal.set(true);
-  }
-
-  dismissOffer() {
-    this.showOfferModal.set(false);
-  }
-
-  onRewardRegistered() {
-    this.rewardSaved.set(true);
-  }
-
-  onRegisterFailed(failure: CustomerRegisterFailure) {
-    if (failure.status === 409) {
-      this.rewardSaved.set(true);
-      this.rewardNote.set("You're already one of our regulars — your next-visit treat is ready.");
-    }
   }
 
   readonly currentAd = computed(() => {
@@ -554,25 +516,24 @@ export class StatusPageComponent implements OnInit, OnDestroy {
 
   readonly step = computed((): StatusStep => {
     const tab = this.tabData();
-    const payStatus = this.paymentStatus();
     if (!tab) return 'ordering';
     const status = (s: any) => (s || '').toLowerCase();
     const o = tab.orders;
     const any = (pred: (s: string) => boolean) => o.some(x => pred(status(x.orderStatus)));
 
-    // Prepaid takeaway is only "paid" once the food has actually been collected
-    // (all orders terminal). Before that, keep showing Prep/Ready so the customer
-    // watches progress even though money already went through.
-    const allCollected =
-      o.length > 0 && o.every(x => ['delivered', 'completed'].includes(status(x.orderStatus)));
-    const moneyTaken = payStatus?.paymentStatus === 'paid' || tab.status === 'paid';
-    if (moneyTaken && allCollected) return 'paid';
+    if (o.length > 0 && this.activeOrders().length === 0) return 'declined';
 
-    if (any(s => s === 'pending_payment_approval')) return 'payment';
+    // Prepaid takeaway is only "paid" once the food has actually been collected.
+    // Before that, keep showing Prep/Ready so the customer watches progress even
+    // though money already went through.
+    const served = this.isServed();
+    if (this.moneyTaken()) {
+      if (served) return 'paid';
+    } else if (served || any(s => s === 'pending_payment_approval')) {
+      // Staff can only settle a bill when nothing on it is still being made.
+      return 'payment';
+    }
 
-    const anyDelivered = any(s => s === 'delivered');
-    const anyDeclined = any(s => s === 'declined');
-    if (o.length > 0 && (anyDelivered || anyDeclined)) return 'payment';
     if (any(s => s === 'out_for_delivery')) return 'on_the_way';
     if (any(s => s === 'ready_for_pickup')) return 'ready';
     if (any(s => ['preparing', 'assigned_to_department', 'approved'].includes(s))) return 'preparing';
@@ -580,7 +541,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   });
 
   readonly progressWidth = computed(() => {
-    const steps: StatusStep[] = ['pending_approval', 'preparing', 'ready', 'on_the_way', 'payment', 'paid'];
+    const steps: StatusStep[] = ['pending_approval', 'preparing', 'ready', 'on_the_way', 'payment', 'paid', 'declined'];
     const idx = steps.indexOf(this.step());
     return idx >= 0 ? ((idx + 1) / steps.length) * 100 : 10;
   });
@@ -595,7 +556,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     window.addEventListener('keydown', markGesture, { once: true });
     this.gestureCleanup = gestureCleanup;
 
-    const codeParam = this.route.snapshot.paramMap.get('code');
+    const codeParam = this.route.snapshot.paramMap.get('code')?.trim().toUpperCase();
     const tabId = this.cartService.tabId();
     const trackingCode = this.cartService.trackingCode();
 
@@ -614,10 +575,14 @@ export class StatusPageComponent implements OnInit, OnDestroy {
           this.setTabFromTracking(data);
           if (data.branchId) this.loadAds(data.branchId);
         },
-        error: () => {
+        error: (err) => {
           this.loading.set(false);
           this.error.set(true);
-          this.errorMessage.set('Tracking code not found');
+          this.errorMessage.set(
+            httpStatus(err) === 404
+              ? `We could not find that order. ${TRACKING_CODE_HINT}`
+              : (friendlyError(err) as { message?: string }).message || 'Could not load your order. Please try again.',
+          );
         },
       });
     } else if (tabId && trackingCode) {
@@ -635,6 +600,8 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     if (this.gestureCleanup) this.gestureCleanup();
     this.stopPolling();
+    if (this.reviewTimer) clearTimeout(this.reviewTimer);
+    this.reviewWatcher.destroy();
     this.pickupWatcherEffect.destroy();
     this.servedWatcher.destroy();
     this.paymentModalWatcher.destroy();
@@ -668,33 +635,65 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   }
 
   private startPolling(tabId: string, trackingCode: string) {
+    this.stopPolling();
     this.polling.set(true);
-    this.pollSub = interval(8000).pipe(
-      switchMap(() => this.api.getTabStatus(tabId, trackingCode))
-    ).subscribe({
-      next: (data) => {
-        this.tabData.set(data);
-        this.cartService.setCurrency(data.currency);
-      },
-      error: (err) => {
-        const msg = err?.serverMessage || err?.message || '';
-        if (msg.toLowerCase().includes('not found') || err?.statusCode === 404) {
-          this.stopPolling();
-          this.error.set(true);
-          this.errorMessage.set('This order is no longer active. It may have been completed or cancelled.');
-        }
-      },
-    });
-    this.api.getTabStatus(tabId, trackingCode).subscribe({
-      next: (data) => {
-        this.tabData.set(data);
-        this.cartService.setCurrency(data.currency);
-      },
-    });
+    this.refresh(tabId, trackingCode, POLL_MS);
+    this.restoreCashRequest(tabId, trackingCode);
     this.connectPaymentSocket(tabId, trackingCode);
   }
 
+  /**
+   * Fetch the order, then schedule the next fetch. Each failure doubles the
+   * wait up to a minute, so a restaurant full of phones on bad Wi-Fi does not
+   * hammer the server, and the page always recovers by itself.
+   */
+  private refresh(tabId: string, trackingCode: string, wait: number) {
+    const next = (ms: number) => {
+      this.pollTimer = setTimeout(() => {
+        // Nobody is looking. Check again shortly without using their data.
+        if (document.hidden) next(POLL_MS);
+        else this.refresh(tabId, trackingCode, ms);
+      }, ms);
+    };
+    this.pollSub = this.api.getTabStatus(tabId, trackingCode).subscribe({
+      next: (data) => {
+        const before = this.tabData()?.status;
+        this.offline.set(false);
+        this.tabData.set(data);
+        this.cartService.setCurrency(data.currency);
+        if (data.status === 'paid') {
+          this.cashPending.set(false);
+          // Backup for the live channel, which mobile networks often drop.
+          // Reopening an order that was paid earlier is not news.
+          if (before && before !== 'paid') this.onPaymentPaid();
+        }
+        next(POLL_MS);
+      },
+      error: (err) => {
+        if (httpStatus(err) === 404 || httpStatus(err) === 403) {
+          this.stopPolling();
+          this.error.set(true);
+          this.errorMessage.set('This order is no longer active. It may have been completed or cancelled.');
+          return;
+        }
+        this.offline.set(true);
+        next(Math.min(wait * 2, POLL_MAX_MS));
+      },
+    });
+  }
+
+  /** After a reload, remember that staff are already coming for the cash. */
+  private restoreCashRequest(tabId: string, trackingCode: string) {
+    this.paymentSub = this.api.getPaymentStatus(tabId, trackingCode).subscribe({
+      next: (res) => this.cashPending.set(res.paymentStatus === 'pending_cash'),
+      // Not essential: the guest can still ask again.
+      error: () => undefined,
+    });
+  }
+
   private stopPolling() {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = undefined;
     this.pollSub?.unsubscribe();
     this.paymentSub?.unsubscribe();
     this.polling.set(false);
@@ -752,18 +751,22 @@ export class StatusPageComponent implements OnInit, OnDestroy {
         this.connectPaymentSocket(tabId, trackingCode);
       },
       error: (err) => {
-        const body = err?.error ?? err;
-        const msg =
-          (body && typeof body.message === 'string' && body.message) ||
-          (body && typeof body.serverMessage === 'string' && body.serverMessage) ||
-          '';
-        showApiErrorToast(err, 'Failed to initialize payment');
+        showApiErrorToast(friendlyError(err), 'Could not load the payment options. Please try again.');
       },
     });
   }
 
+  /** If this guest joined the table, record that they are the one paying. */
+  private notePaying() {
+    const code = this.cartService.trackingCode();
+    const guest = code ? savedGuest(code) : null;
+    // Staff can still record it, so a failure must not get in the way of paying.
+    if (code && guest) this.api.markPaying(code, guest.token).subscribe({ error: () => undefined });
+  }
+
   selectTerminal(id: string) {
     this.selectedTerminalId.set(this.selectedTerminalId() === id ? null : id);
+    if (id !== 'cash' && this.selectedTerminalId()) this.notePaying();
     if (id === 'cash' && this.selectedTerminalId() === 'cash') {
       // Tapping cash opens a confirmation modal instead of submitting straight
       // away, so a customer can't accidentally spam the supervisor. Submission
@@ -803,9 +806,17 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     return this.selectedTerminal()?.label || 'POS terminal';
   }
 
+  /** The bill's own discount, as a percentage, only when it really is one. */
+  discountPercentLabel(tab: TabStatusResponse): string {
+    const percent = tab.discountPercent;
+    const isPercentage =
+      !!percent && tab.discountKobo === Math.round(((tab.subtotalKobo ?? 0) * percent) / 100);
+    return isPercentage ? `(${percent}%)` : '';
+  }
+
   /** Connect to the public realtime channel and wait for a `paymentConfirmed`
-   *  push for this tab. This replaces the previous 5s REST polling — the status
-   *  page is now poll-free for payment confirmation. Safe to call more than once;
+   *  push for this tab. The regular refresh also
+   *  reports payment, so a dropped connection only makes it slower. Safe to call more than once;
    *  only one socket is ever opened. */
   private connectPaymentSocket(tabId: string, trackingCode: string) {
     if (this.paymentSocket) return;
@@ -884,8 +895,9 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   }
 
   get orderStatusLabel(): string {
-    if (this.isServed()) return 'Delivered';
+    if (this.isServed() && !this.moneyTaken()) return 'Delivered, ready to pay';
     const s = this.step();
+    if (this.isServed() && this.moneyTaken()) return 'Delivered';
     const labels: Record<string, string> = {
       ordering: 'Ordering',
       pending_approval: 'Pending Approval',
@@ -894,6 +906,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
       on_the_way: 'On Its Way',
       payment: 'Awaiting Payment',
       paid: 'Paid',
+      declined: 'Order Not Accepted',
     };
     return labels[s] || s;
   }
@@ -960,6 +973,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
       on_the_way: '🛵',
       payment: '💳',
       paid: '🎉',
+      declined: '🙏',
     };
     return icons[s] || '📋';
   }

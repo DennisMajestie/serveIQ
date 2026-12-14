@@ -145,6 +145,12 @@ export const API_CONFIG = {
       removeCashRequest: '/api/v1/bills/tab/:tabId/remove-cash-request',
       receipt: '/api/v1/bills/tab/:tabId/receipt',
     },
+    // Table guests and their rewards
+    rewards: {
+      tab: '/api/v1/rewards/tab/:tabId',
+      payer: '/api/v1/rewards/tab/:tabId/payer',
+      apply: '/api/v1/rewards/tab/:tabId/apply',
+    },
     // Suppliers
     suppliers: {
       list: '/api/v1/suppliers',

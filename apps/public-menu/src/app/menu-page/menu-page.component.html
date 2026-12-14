@@ -13,7 +13,8 @@
     <div class="state">
       <span class="material-icon">error_outline</span>
       <h2>Menu Unavailable</h2>
-      <p>Could not load the menu. Please try again later.</p>
+      <p>Check your connection and try again. If it keeps happening, ask a member of staff.</p>
+      <button type="button" class="readonly-switch" (click)="loadMenu()">Try again</button>
     </div>
   }
 
@@ -42,18 +43,6 @@
           <button class="round-btn" (click)="openTypeChooser()" aria-label="Order options">
             <span class="material-icon">person</span>
           </button>
-          <button
-            class="round-btn"
-            [routerLink]="['/public/menu', cartService.branchId(), 'rewards']"
-            aria-label="Join rewards"
-            title="Rewards"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="9" width="18" height="12" rx="2" />
-              <path d="M12 9v12M3 13h18" />
-              <path d="M12 9S9.5 4 7 5.5 8.5 9 12 9s5-3.5 2.5-5S12 9 12 9z" />
-            </svg>
-          </button>
         </div>
       </div>
     </header>
@@ -71,9 +60,6 @@
       <div class="identity-head">
         <h1 class="business-name">
           {{ menu.businessName }}
-          @if (menu.verified) {
-            <span class="verified" title="Verified business"><span class="material-icon">verified</span></span>
-          }
         </h1>
         <p class="branch-name">{{ menu.branchName }}</p>
       </div>
@@ -87,7 +73,11 @@
             <strong [class.open-text]="menu.isOpen !== false" [class.closed-text]="menu.isOpen === false">
               {{ menu.isOpen !== false ? 'Open' : 'Closed' }}
             </strong>
-            @if (closingTimeLabel()) {
+            @if (isClosed()) {
+              @if (openingTimeLabel()) {
+                <small>Opens at {{ openingTimeLabel() }}</small>
+              }
+            } @else if (closingTimeLabel()) {
               <small>Closes at {{ closingTimeLabel() }}</small>
             }
           </div>
@@ -180,10 +170,14 @@
         <span class="pill-change">Change</span>
       </button>
     }
-    @if (readOnly()) {
+    @if (isClosed()) {
+      <div class="readonly-note" role="status">
+        <span>We are closed right now, so online ordering is off.@if (openingTimeLabel()) { Orders start again at {{ openingTimeLabel() }}.}</span>
+      </div>
+    } @else if (readOnly()) {
       <div class="readonly-note">
-        <span>🍽️ Dine-in menu preview — no ordering here.</span>
-        <button class="readonly-switch" (click)="openTypeChooser()">Switch to Takeaway</button>
+        <span>🍽️ Your waiter will take your order at the table.</span>
+        <button class="readonly-switch" (click)="openTypeChooser()">Order takeaway instead</button>
       </div>
     }
 
@@ -299,14 +293,15 @@
               <span class="type-desc">Pack and go</span>
             </span>
           </button>
+          @if (data()?.reservationsEnabled) {
           <button class="type-card reserve" (click)="goToReserve()">
             <span class="type-icon">📅</span>
             <span class="type-body">
               <span class="type-label">Reserve a Table</span>
               <span class="type-desc">Book ahead for your visit</span>
             </span>
-            <span class="type-hint">Instant confirmation</span>
           </button>
+          }
         </div>
         <button class="cancel-btn" (click)="continueWithoutType()">Continue anyway</button>
       }

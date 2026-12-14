@@ -31,7 +31,7 @@ import { PageHeaderComponent } from './page-header.component';
         <ul>
           <li>You must provide accurate business information and keep credentials secure.</li>
           <li>You are responsible for all activity under your account, including staff PINs you issue.</li>
-          <li>Notify us immediately at <a href="mailto:support&#64;serveiq.io">support&#64;serveiq.io</a> if you suspect unauthorised access.</li>
+          <li>Notify us immediately on WhatsApp at <a href="https://wa.me/2347010361332" target="_blank" rel="noopener">0701 036 1332</a> if you suspect unauthorised access.</li>
         </ul>
       </section>
 

@@ -510,3 +510,12 @@
     }
   }
 }
+
+.privacy-note {
+  margin: 4px 0 12px;
+  font-size: 0.8rem;
+
+  a {
+    color: var(--text-secondary);
+  }
+}

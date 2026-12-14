@@ -8,6 +8,8 @@ import { Route } from '@angular/router';
 import { MenuPageComponent } from './menu-page/menu-page.component';
 
 export const appRoutes: Route[] = [
+  // Old saved links. They used to open whichever restaurant came first.
+  { path: 'public/menu/default', redirectTo: '/' },
   { path: 'public/menu/:branchId', component: MenuPageComponent },
   {
     path: 'public/menu/:branchId/cart',
@@ -21,13 +23,6 @@ export const appRoutes: Route[] = [
       ),
   },
   {
-    path: 'public/menu/:branchId/rewards',
-    loadComponent: () =>
-      import('./customer-rewards/customer-rewards.component').then(
-        (m) => m.CustomerRewardsComponent,
-      ),
-  },
-  {
     path: 'public/track/:code',
     loadComponent: () => import('./status-page/status-page.component').then((m) => m.StatusPageComponent),
   },
@@ -35,6 +30,12 @@ export const appRoutes: Route[] = [
     path: 'public/status',
     loadComponent: () => import('./status-page/status-page.component').then((m) => m.StatusPageComponent),
   },
-  { path: '', redirectTo: '/public/menu/default', pathMatch: 'full' },
-  { path: '**', redirectTo: '/public/menu/default' },
+  // Address used on older receipts and messages.
+  { path: 'tracking/:code', redirectTo: '/public/track/:code' },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./start-page/start-page.component').then((m) => m.StartPageComponent),
+  },
+  { path: '**', redirectTo: '/' },
 ];

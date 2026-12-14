@@ -1,0 +1,69 @@
+@if (view(); as v) {
+  @if (asking()) {
+    <section class="join" aria-labelledby="join-title">
+      <h2 id="join-title">Join this table</h2>
+      <p>
+        @if (v.offer!.payerPercent > 0) {
+          Whoever pays gets <strong>{{ v.offer!.payerPercent }}% off</strong> their next visit.
+        }
+        @if (v.offer!.welcomePercent > 0) {
+          First time here? You get <strong>{{ v.offer!.welcomePercent }}% off</strong> yours.
+        }
+      </p>
+      <form (submit)="join($event)" novalidate>
+        <label for="join-name">Your name</label>
+        <input
+          id="join-name"
+          autocomplete="given-name"
+          maxlength="80"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+        <label for="join-phone">Phone number</label>
+        <input
+          id="join-phone"
+          type="tel"
+          autocomplete="tel"
+          maxlength="25"
+          placeholder="0801 234 5678"
+          [value]="phone()"
+          [attr.aria-describedby]="error() ? 'join-error' : 'join-note'"
+          (input)="phone.set($any($event.target).value)"
+        />
+        @if (error()) {
+          <p id="join-error" class="join-error" role="alert">{{ error() }}</p>
+        }
+        <div class="join-actions">
+          <button type="submit" class="join-yes" [disabled]="sending()">
+            {{ sending() ? 'Joining…' : 'Join table' }}
+          </button>
+          <button type="button" class="join-no" (click)="skip()">Not now</button>
+        </div>
+        <p id="join-note" class="join-note">
+          The restaurant will see your name and number.
+          <a href="https://serveiqhq.com/privacy" target="_blank" rel="noopener">Privacy</a>
+        </p>
+      </form>
+    </section>
+  } @else if (v.reward) {
+    <section class="join earned" role="status">
+      <h2>You've earned {{ v.reward.percent }}% off your next visit</h2>
+      <p>
+        @if (v.reward.maxDiscountKobo) {
+          Up to {{ cart.formatKobo(v.reward.maxDiscountKobo) }} off.
+        }
+        Use it by {{ v.reward.expiresAt | date: 'd MMMM y' }}.
+      </p>
+      <p>Next time, join your table with the same phone number and tell your waiter.</p>
+    </section>
+  } @else if (v.enabled && v.joined) {
+    <section class="join" role="status">
+      <h2>You've joined{{ guestName() ? ', ' + guestName() : '' }}</h2>
+      @if (!v.paid) {
+        <p>We'll show what you earned here once the bill is paid.</p>
+      } @else {
+        <p>Thanks for coming. Whoever pays the bill next time earns money off.</p>
+      }
+    </section>
+  }
+}
