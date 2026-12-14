@@ -35,6 +35,13 @@
       }
     </header>
 
+    @if (moneyTaken() && step() !== 'paid' && step() !== 'declined') {
+      <p class="payment-received" role="status">
+        <strong>Payment received</strong>
+        Thank you. There is nothing more to pay.
+      </p>
+    }
+
     <!-- Progress tracker / served celebration -->
     @if (isServed()) {
       <section class="served-section">
@@ -285,118 +292,14 @@
 
     <!-- Payment section -->
     @if (step() === 'payment') {
-      <section class="payment-section">
-        @if (cashPending() && !paymentInfo()) {
-          <div class="payment-status" role="status">
-            <p class="cash-confirming">⏳ Staff know you want to pay cash. This page updates when they confirm it.</p>
-          </div>
-        }
-        @if (!paymentInfo()) {
-          <button
-            class="pay-btn"
-            [disabled]="initializingPayment()"
-            (click)="payNow()"
-          >
-            {{ initializingPayment() ? 'Please wait...' : cashPending() ? 'Pay another way' : 'Pay Now' }}
-          </button>
-        }
-
-        @if (paymentInfo(); as pay) {
-          <div class="payment-details">
-            <h3>Pay {{ cartService.formatKobo(pay.amountKobo) }}</h3>
-            @if (pay.paymentMethods.length > 0) {
-              <p class="payment-hint">Choose where you'll pay, or use a bank transfer.</p>
-            }
-
-            @for (method of pay.paymentMethods; track method.id ?? method.type) {
-              @if (method.type === 'terminal') {
-                <button
-                  class="pay-term"
-                  [class.selected]="selectedTerminalId() === method.id"
-                  type="button"
-                  (click)="selectTerminal(method.id!)"
-                >
-                  <span class="term-label">💳 {{ method.label }}</span>
-                  @if (selectedTerminalId() === method.id) {
-                    <span class="term-detail">
-                      Pay with card at this terminal.
-                      @if (method.hasTransfer) {
-                        or <strong>bank transfer</strong> to account <strong class="acct">{{ method.accountNumber }}</strong>
-                        <button type="button" (click)="copyAccount(method.accountNumber!)" class="copy-btn" title="Copy account number">
-                          @if (copiedAccount() === method.accountNumber) {
-                            <span class="material-symbols-outlined">check</span>
-                          } @else {
-                            <span class="material-symbols-outlined">content_copy</span>
-                          }
-                        </button>
-                      }
-                    </span>
-                  } @else {
-                    <span class="term-meta">{{ method.hasTransfer ? 'Card or bank transfer' : 'Pay with card' }}</span>
-                  }
-                </button>
-              }
-              @if (method.type === 'transfer') {
-                <button
-                  class="pay-term transfer"
-                  [class.selected]="selectedTerminalId() === method.id"
-                  type="button"
-                  (click)="selectTerminal(method.id!)"
-                >
-                  <span class="term-label">🏦 {{ method.label }}</span>
-                  @if (selectedTerminalId() === method.id) {
-                    <span class="term-detail">
-                      Transfer to account <strong class="acct">{{ method.accountNumber }}</strong>
-                      <button type="button" (click)="copyAccount(method.accountNumber!)" class="copy-btn" title="Copy account number">
-                        @if (copiedAccount() === method.accountNumber) {
-                          <span class="material-symbols-outlined">check</span>
-                        } @else {
-                          <span class="material-symbols-outlined">content_copy</span>
-                        }
-                      </button>
-                      @if (method.autoConfirm) {
-                        <span class="auto-confirm">{{ method.provider }} — auto-confirms on transfer.</span>
-                      }
-                    </span>
-                  } @else {
-                    <span class="term-meta">{{ method.autoConfirm ? 'Bank transfer · auto-confirm' : 'Bank transfer' }}</span>
-                  }
-                </button>
-              }
-              @if (method.type === 'cash') {
-                <button
-                  class="pay-term cash"
-                  [class.selected]="selectedTerminalId() === 'cash'"
-                  type="button"
-                  [disabled]="cashPending() || cashSubmitting()"
-                  (click)="selectTerminal('cash')"
-                >
-                  <span class="term-label">💵 {{ method.label || 'Cash' }}</span>
-                  @if (selectedTerminalId() === 'cash') {
-                    <span class="term-detail">Pay at the counter with cash.</span>
-                  }
-                </button>
-              }
-            }
-
-            <div class="payment-status" role="status">
-              @if (pay.paymentMethods.length === 0) {
-                <p>Please pay a member of staff at the counter. Show them your code: {{ cartService.trackingCode() }}</p>
-              } @else if (cashSubmitting()) {
-                <p><span class="spinner-sm"></span> Asking for a staff member…</p>
-              } @else if (cashPending()) {
-                <p class="cash-confirming">⏳ Staff know you want to pay cash. This page updates when they confirm it.</p>
-              } @else if (selectedTerminal()?.autoConfirm) {
-                <p>Send exactly {{ cartService.formatKobo(pay.amountKobo) }}. This page updates when your transfer arrives.</p>
-              } @else if (selectedTerminalId()) {
-                <p>Show staff once you have paid, so they can confirm it.</p>
-              } @else {
-                <p>Choose how you will pay.</p>
-              }
-            </div>
-          </div>
-        }
-      </section>
+      @if (cartService.tabId(); as tabId) {
+        <app-pay-bill
+          [tabId]="tabId"
+          [code]="cartService.trackingCode() ?? ''"
+          [refresh]="paymentTick()"
+          (paid)="onPaymentPaid()"
+        />
+      }
     }
 
     @if (step() === 'declined') {
@@ -481,35 +384,12 @@
         <h3>Please Pay for Your Order</h3>
         <p class="review-sub">
           The kitchen starts cooking once your payment is confirmed. Tap
-          <strong>Pay Now</strong> to see how to pay.
+          <strong>Got it</strong>, then choose how to pay.
         </p>
         <button type="button" class="review-submit" (click)="closePaymentModal()">Got it</button>
       </div>
     </div>
   }
 
-  @if (showCashModal()) {
-    <div class="review-overlay" (click)="cancelRequestCash()">
-      <div class="review-modal" (click)="$event.stopPropagation()">
-        <button type="button" class="review-close" (click)="cancelRequestCash()" aria-label="Close">
-          <span class="material-symbols-outlined">close</span>
-        </button>
-        <span class="big-icon">💵</span>
-        <h3>Pay with cash at the counter?</h3>
-        <p class="review-sub">A staff member will confirm your payment at the counter. Your order will be held until then.</p>
-        <div class="cash-confirm-actions">
-          <button type="button" class="cash-cancel" (click)="cancelRequestCash()">Cancel</button>
-          <button
-            type="button"
-            class="review-submit"
-            [disabled]="cashSubmitting() || cashPending()"
-            (click)="confirmRequestCash()"
-          >
-            {{ cashSubmitting() ? 'Requesting…' : 'Yes, request approval' }}
-          </button>
-        </div>
-      </div>
-    </div>
-  }
 </div>
 <app-call-waiter></app-call-waiter>

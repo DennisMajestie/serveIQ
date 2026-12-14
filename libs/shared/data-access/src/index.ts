@@ -29,6 +29,7 @@ export * from './lib/api/tabs-api.service';
 export * from './lib/api/orders-api.service';
 export * from './lib/api/bills-api.service';
 export * from './lib/api/rewards-api.service';
+export * from './lib/api/checkout-api.service';
 export * from './lib/api/user-api.service';
 export * from './lib/api/business-api.service';
 export * from './lib/api/upload-api.service';

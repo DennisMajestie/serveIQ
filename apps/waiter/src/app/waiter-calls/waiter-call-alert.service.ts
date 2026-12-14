@@ -1,7 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { RealtimeSocketService, WaiterCallSocketPayload } from '@serveiq/shared/data-access';
+import { PaymentUpdate, RealtimeSocketService, WaiterCallSocketPayload } from '@serveiq/shared/data-access';
 import { AuthService } from '@serveiq/shared/data-access';
 import type { Socket } from 'socket.io-client';
+import { PaymentAlertService } from '../payments/payment-alert.service';
 
 export interface IncomingWaiterCall {
   id: string;
@@ -13,6 +14,7 @@ export interface IncomingWaiterCall {
 export class WaiterCallAlertService {
   private socketSvc = inject(RealtimeSocketService);
   private auth = inject(AuthService);
+  private payments = inject(PaymentAlertService);
 
   /** Latest unhandled incoming call for THIS waiter (null when none). */
   readonly incoming = signal<IncomingWaiterCall | null>(null);
@@ -35,6 +37,7 @@ export class WaiterCallAlertService {
     this.tokenSub = this.auth.token$.subscribe((token) => {
       this.myId = token ? this.decodeSub(token) : null;
       if (token) this.connectWithToken(token);
+      else this.payments.stop();
     });
     const existing = this.auth.getToken();
     if (existing) {
@@ -60,6 +63,12 @@ export class WaiterCallAlertService {
         const socket = await this.socketSvc.connect(token);
         if (this.socket && this.socket.connected) return;
         this.socket = socket;
+        this.payments.start(this.myId);
+        socket.on('connect', () => this.payments.start(this.myId));
+        socket.on('payment:updated', (p: PaymentUpdate) => this.payments.onUpdate(p));
+        socket.on('bill:updated', (p: { tabId?: string | null; status?: string }) =>
+          this.payments.onBill(p),
+        );
         socket.on('waiter.request.created', (p: WaiterCallSocketPayload) => this.onCall(p));
         socket.on('waiter.request.assigned', (p: WaiterCallSocketPayload) => this.onCall(p));
         socket.on('waiter.request.accepted', (p: WaiterCallSocketPayload) =>

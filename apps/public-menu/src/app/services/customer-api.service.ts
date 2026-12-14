@@ -25,35 +25,25 @@ export interface PlaceOrderResponse {
   orders: { id: string; menuItemId: string; quantity: number; subtotalKobo: number; orderStatus: string }[];
 }
 
-export interface PaymentMethod {
-  type: 'terminal' | 'pos' | 'transfer' | 'cash';
-  id?: string;
-  label?: string;
-  accountNumber?: string;
-  hasTransfer?: boolean;
-  autoConfirm?: boolean;
-  provider?: string;
-  terminals?: { id: string; label: string }[];
-  /** Cash is confirmed by a supervisor at the counter, not by a gateway. */
-  requiresCounterConfirmation?: boolean;
-}
-
-export interface PaymentInitResponse {
-  billId: string;
-  tabId: string;
+/** What is owed, who is paying, and the ways to pay. */
+export interface CheckoutState {
   amountKobo: number;
-  amountFormatted: string;
-  currency?: string;
-  paymentReference?: string;
-  paymentMethods: PaymentMethod[];
-}
-
-export interface PaymentStatusResponse {
-  tabId: string;
-  tabStatus: string;
-  paymentStatus: string;
-  paymentMethod?: string | null;
-  paidAt: string | null;
+  currency: string;
+  paid: boolean;
+  ready: boolean;
+  /** The guest asked to pay a person, and nobody has confirmed it yet. */
+  requested: 'cash' | 'card' | null;
+  methods: { online: { id: string; label: string }[]; card: boolean; cash: boolean };
+  /** Someone is on a payment page now. The address is only sent to their phone. */
+  live: {
+    providerLabel: string;
+    payerName: string | null;
+    mine: boolean;
+    checkoutUrl: string | null;
+    expiresAt: string;
+  } | null;
+  /** How this phone's latest try ended. */
+  myLast: { status: string; amountKobo: number; at: string } | null;
 }
 
 export interface DeliveryAddressDetails {
@@ -255,39 +245,58 @@ export class CustomerApiService {
     );
   }
 
-  initializePayment(tabId: string, trackingCode: string): Observable<PaymentInitResponse> {
-    const url = `${this.apiUrl}/api/v1/public/payments/initialize`;
-    return this.http.post<any>(url, { tab_id: tabId, tracking_code: trackingCode }).pipe(
-      map(res => {
-        let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
-        while (data && typeof data === 'object' && 'data' in data) data = data.data;
-        return snakeToCamel<PaymentInitResponse>(data);
+  getCheckout(tabId: string, trackingCode: string, payerKey: string): Observable<CheckoutState> {
+    return this.http
+      .get<{ data: unknown }>(`${this.apiUrl}/api/v1/public/payments/checkout`, {
+        params: { tab_id: tabId, tracking_code: trackingCode },
+        headers: { 'x-payer-key': payerKey },
       })
-    );
+      .pipe(map((res) => snakeToCamel<CheckoutState>(res.data)));
   }
 
-  getPaymentStatus(tabId: string, trackingCode: string): Observable<PaymentStatusResponse> {
-    const url = `${this.apiUrl}/api/v1/public/payments/status?tab_id=${tabId}&tracking_code=${trackingCode}`;
-    return this.http.get<any>(url).pipe(
-      map(res => {
-        let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
-        while (data && typeof data === 'object' && 'data' in data) data = data.data;
-        return snakeToCamel<PaymentStatusResponse>(data);
-      })
-    );
+  /** Holds the bill for this phone and returns the provider's payment page. */
+  startCheckout(
+    tabId: string,
+    trackingCode: string,
+    payerKey: string,
+    provider: string,
+    guestToken?: string,
+  ): Observable<{ checkoutUrl: string }> {
+    return this.http
+      .post<{ data: unknown }>(
+        `${this.apiUrl}/api/v1/public/payments/checkout/start`,
+        { tab_id: tabId, tracking_code: trackingCode, payer_key: payerKey, provider },
+        { headers: guestToken ? { 'x-guest-token': guestToken } : {} },
+      )
+      .pipe(map((res) => snakeToCamel<{ checkoutUrl: string }>(res.data)));
   }
 
-  /** Customer chooses to pay with cash at the counter. Holds the takeaway order
-   *  pending supervisor confirmation. Poll getPaymentStatus until 'paid'. */
-  submitCashIntent(tabId: string, trackingCode: string): Observable<any> {
-    const url = `${this.apiUrl}/api/v1/public/payments/cash-intent`;
-    return this.http.post<any>(url, { tab_id: tabId, tracking_code: trackingCode }).pipe(
-      map(res => {
-        let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
-        while (data && typeof data === 'object' && 'data' in data) data = data.data;
-        return snakeToCamel<any>(data);
+  /** Has the server ask the provider whether this phone's payment arrived. */
+  checkCheckout(tabId: string, trackingCode: string, payerKey: string): Observable<CheckoutState> {
+    return this.postCheckout('check', tabId, trackingCode, payerKey);
+  }
+
+  cancelCheckout(tabId: string, trackingCode: string, payerKey: string): Observable<CheckoutState> {
+    return this.postCheckout('cancel', tabId, trackingCode, payerKey);
+  }
+
+  private postCheckout(action: 'check' | 'cancel', tabId: string, trackingCode: string, payerKey: string) {
+    return this.http
+      .post<{ data: unknown }>(`${this.apiUrl}/api/v1/public/payments/checkout/${action}`, {
+        tab_id: tabId,
+        tracking_code: trackingCode,
+        payer_key: payerKey,
       })
-    );
+      .pipe(map((res) => snakeToCamel<CheckoutState>(res.data)));
+  }
+
+  /** Tells staff this guest wants to pay them by card or cash. */
+  requestPayment(tabId: string, trackingCode: string, method: 'card' | 'cash'): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/api/v1/public/payments/request`, {
+      tab_id: tabId,
+      tracking_code: trackingCode,
+      method,
+    });
   }
 
   getTableRewards(code: string, guestToken?: string): Observable<TableRewards> {

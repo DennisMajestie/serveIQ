@@ -32,56 +32,6 @@
   to { transform: rotate(360deg); }
 }
 
-.spinner-sm {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--border);
-  border-top-color: var(--primary);
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-  vertical-align: middle;
-  margin-right: 8px;
-}
-
-.pay-confirm-cash {
-  display: block;
-  width: 100%;
-  margin-top: 12px;
-  padding: 14px;
-  border: none;
-  border-radius: 14px;
-  background: var(--primary);
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 0.2s ease;
-}
-
-.pay-confirm-cash:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.cash-waiting {
-  display: flex;
-  align-items: center;
-  margin-top: 12px;
-  padding: 14px;
-  border-radius: 14px;
-  background: rgba(245, 158, 11, 0.12);
-  color: #b45309;
-  font-weight: 600;
-  text-align: center;
-  justify-content: center;
-}
-
-.cash-confirming {
-  color: #b45309 !important;
-  font-weight: 600;
-}
-
 .big-icon {
   font-size: 3rem;
 }
@@ -810,171 +760,16 @@
   z-index: 9999;
 }
 
-.payment-section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.pay-btn {
-  width: 100%;
-  padding: 16px;
+.payment-received {
+  display: grid;
+  gap: 2px;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--primary);
   border-radius: 12px;
-  border: none;
-  background: var(--primary);
-  color: #fff;
-  font-size: 1.1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 0.2s;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.payment-details {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  h3 {
-    text-align: center;
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: var(--text);
-  }
-}
-
-.payment-hint {
+  background: color-mix(in srgb, var(--primary) 8%, var(--bg));
   text-align: center;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.pay-term {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-
-  &:hover {
-    border-color: var(--primary);
-  }
-
-  &.selected,
-  &:focus-visible {
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 6%, var(--surface));
-    outline: none;
-  }
-
-  &.cash.selected {
-    border-color: #f59e0b;
-    background: color-mix(in srgb, #f59e0b 8%, var(--surface));
-  }
-
-  .term-label {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .term-meta {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-  }
-
-  .term-detail {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
-
-  .acct {
-    color: var(--text);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-  }
-
-  .copy-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: 4px;
-    padding: 2px 6px;
-    border-radius: 6px;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    cursor: pointer;
-    transition: background 0.2s;
-    vertical-align: middle;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.05);
-    }
-  }
-}
-
-.pay-term:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.payment-method {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.method-card {
-  padding: 14px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-
-  h4 { font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
-  p { font-size: 0.85rem; color: var(--text-secondary); }
-  strong { color: var(--text); }
-
-  .note {
-    margin-top: 4px;
-    color: var(--primary);
-    font-weight: 500;
-  }
-
-  &.transfer {
-    border-color: #bbf7d0;
-  }
-
-  &.pos {
-    border-color: #bfdbfe;
-  }
-
-  &.cash {
-    border-color: #fde68a;
-  }
-}
-
-.payment-status {
-  text-align: center;
-  padding: 14px;
-  border-radius: 10px;
-  background: #fef3c7;
-  font-size: 0.9rem;
-  font-weight: 600;
-
-  &.paid {
-    background: #d1fae5;
-    color: #065f46;
-  }
+  font-size: 0.92rem;
 }
 
 .paid-section {
@@ -1206,31 +1001,4 @@
   font-size: 0.85rem;
   padding: 4px 8px;
   cursor: pointer;
-}
-
-.cash-confirm-actions {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-
-  .review-submit {
-    flex: 1;
-  }
-}
-
-.cash-cancel {
-  flex: 1;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-
-  &:hover {
-    background: var(--border);
-  }
 }
