@@ -80,13 +80,12 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   reviewSubmitted = signal(false);
   private celebratedPayment = false;
 
-  // ── Post-review offer + birthday capture ───────────────────────────────────
+  // ── Post-review next-visit reward ───────────────────────────────────────────
   // Shown only after the guest submits a review and taps Done on the thank-you
-  // state. The offer copy adapts to the rating they gave us.
+  // state. The next-visit reward leads; birthday is an optional supporting field.
   showOfferModal = signal(false);
-  showBirthdayModal = signal(false);
-  birthdaySaved = signal(false);
-  birthdayNote = signal('');
+  rewardSaved = signal(false);
+  rewardNote = signal('');
 
   get offerBranchId(): string {
     return this.cartService.branchId() || '';
@@ -94,33 +93,38 @@ export class StatusPageComponent implements OnInit, OnDestroy {
 
   readonly reviewOffer = computed(() => {
     const rating = this.reviewRating();
+    const note = 'One per guest · valid on your next visit';
+    const hint = "Add your birthday and we'll make future visits more personal.";
     if (rating >= 4) {
       return {
         eyebrow: 'A little thank-you',
-        headline: 'You made our day.',
-        copy: 'Since you loved it, we saved something sweet for your next visit.',
+        headline: 'Your next visit is on us.',
+        copy: 'You loved it, so we saved a sweet treat for your next visit. Leave your details to claim it.',
         perk: 'A free dessert, on us',
-        note: 'One per guest · valid on your next visit',
-        cta: 'Yes, make it personal',
+        note,
+        hint,
+        cta: 'Claim my next-visit treat',
       };
     }
     if (rating === 3) {
       return {
         eyebrow: 'We heard you',
         headline: 'Let the next one be even better.',
-        copy: 'Thanks for the honest feedback. We saved you a little something for your next visit.',
+        copy: 'Thanks for the honest feedback. We saved 20% off your next order.',
         perk: '20% off your next order',
-        note: 'One per guest · valid on your next visit',
-        cta: 'Yes, make it personal',
+        note,
+        hint,
+        cta: 'Claim my next-visit discount',
       };
     }
     return {
       eyebrow: 'We can do better',
       headline: 'Give us another chance.',
-      copy: "We're sorry we missed the mark. Let us treat you next time.",
+      copy: "We're sorry we missed the mark. Let us treat you on your next visit.",
       perk: 'A free starter on us',
-      note: 'One per guest · valid on your next visit',
-      cta: 'Yes, make it personal',
+      note,
+      hint,
+      cta: 'Claim my next-visit treat',
     };
   });
 
@@ -478,9 +482,11 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Thank-you "Done" hands off to the next-visit offer instead of closing the journey. */
+  /** Thank-you "Done" hands off to the next-visit reward instead of closing the journey. */
   finishReview() {
     this.closeReviewModal();
+    this.rewardSaved.set(false);
+    this.rewardNote.set('');
     this.showOfferModal.set(true);
   }
 
@@ -488,25 +494,14 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     this.showOfferModal.set(false);
   }
 
-  acceptOffer() {
-    this.showOfferModal.set(false);
-    this.birthdaySaved.set(false);
-    this.birthdayNote.set('');
-    this.showBirthdayModal.set(true);
+  onRewardRegistered() {
+    this.rewardSaved.set(true);
   }
 
-  dismissBirthday() {
-    this.showBirthdayModal.set(false);
-  }
-
-  onBirthdayRegistered() {
-    this.birthdaySaved.set(true);
-  }
-
-  onBirthdayFailed(failure: CustomerRegisterFailure) {
+  onRegisterFailed(failure: CustomerRegisterFailure) {
     if (failure.status === 409) {
-      this.birthdaySaved.set(true);
-      this.birthdayNote.set("You're already one of our regulars — show this card on your next visit and we'll take care of you.");
+      this.rewardSaved.set(true);
+      this.rewardNote.set("You're already one of our regulars — your next-visit treat is ready.");
     }
   }
 

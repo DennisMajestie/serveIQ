@@ -24,6 +24,7 @@ export class CustomerRegisterFormComponent implements OnInit {
   @Input() source = 'qr';
   @Input() referralCode = '';
   @Input() requireBirthday = false;
+  @Input() showBirthday = false;
   @Input() prefillName = '';
   @Input() defaultConsent = false;
   @Input() submitLabel = 'Join rewards';
@@ -51,11 +52,14 @@ export class CustomerRegisterFormComponent implements OnInit {
     const phoneNumber = this.phoneNumber().trim();
     const dob = this.dateOfBirth();
 
-    if (!fullName || !phoneNumber || (this.requireBirthday && (!dob || dob > this.maxBirthdayDate))) {
+    const invalidDob = !!dob && dob > this.maxBirthdayDate;
+    if (!fullName || !phoneNumber || (this.requireBirthday && !dob) || invalidDob) {
       this.error.set(
         this.requireBirthday
           ? 'Please add your name, phone number and a valid date of birth.'
-          : 'Enter your name and phone number to continue.',
+          : invalidDob
+            ? 'Please enter a valid date of birth or leave it blank.'
+            : 'Enter your name and phone number to continue.',
       );
       return;
     }
@@ -65,7 +69,7 @@ export class CustomerRegisterFormComponent implements OnInit {
     this.api.registerCustomer({
       fullName,
       phoneNumber,
-      dateOfBirth: this.requireBirthday ? dob : undefined,
+      dateOfBirth: (this.requireBirthday || this.showBirthday) ? (dob || undefined) : undefined,
       email: this.email().trim() || undefined,
       marketingConsent: this.marketingConsent(),
       referralCode: this.referralCode || undefined,

@@ -450,63 +450,50 @@
      </div>
    }
 
-   @if (showOfferModal()) {
-     <div class="review-overlay" (click)="dismissOffer()">
-       <div class="offer-card" (click)="$event.stopPropagation()">
-         <button type="button" class="review-close" (click)="dismissOffer()" aria-label="Close">
-           <span class="material-symbols-outlined">close</span>
-         </button>
-         <span class="offer-art">🎁</span>
-         <span class="offer-eyebrow">{{ reviewOffer().eyebrow }}</span>
-         <h3>{{ reviewOffer().headline }}</h3>
-         <p class="offer-copy">{{ reviewOffer().copy }}</p>
-         <div class="offer-perk">
-           <span>✨</span>
-           <span class="offer-perk-text">
-             <strong>{{ reviewOffer().perk }}</strong>
-             <small>{{ reviewOffer().note }}</small>
-           </span>
-         </div>
-         <button type="button" class="offer-cta" (click)="acceptOffer()">{{ reviewOffer().cta }}</button>
-         <button type="button" (click)="dismissOffer()" style="border: none; background: transparent; color: var(--text-secondary); font-size: 0.85rem; padding: 4px 8px; cursor: pointer">Maybe later</button>
-       </div>
-     </div>
-   }
+    @if (showOfferModal()) {
+      <div class="review-overlay" (click)="dismissOffer()">
+        <div class="offer-card" (click)="$event.stopPropagation()">
+          <button type="button" class="review-close" (click)="dismissOffer()" aria-label="Close">
+            <span class="material-symbols-outlined">close</span>
+          </button>
 
-   @if (showBirthdayModal()) {
-     <div class="review-overlay" (click)="dismissBirthday()">
-       <div class="offer-card birthday-card" (click)="$event.stopPropagation()">
-         <button type="button" class="review-close" (click)="dismissBirthday()" aria-label="Close">
-           <span class="material-symbols-outlined">close</span>
-         </button>
-
-         @if (birthdaySaved()) {
-           <span class="offer-art">🎉</span>
-           <span class="offer-eyebrow">You're on the list</span>
-           <h3>See you on your special day!</h3>
-           <p class="offer-copy">{{ birthdayNote() || "We'll save your treat and send you a little something when it's time to celebrate." }}</p>
-           <button type="button" class="offer-cta" (click)="dismissBirthday()">Back to my order</button>
-         } @else {
-           <span class="offer-art">🎂</span>
-           <span class="offer-eyebrow">One last thing</span>
-           <h3>Let's make it personal</h3>
-           <p class="offer-copy">Tell us when your birthday is and we'll save your treat for your special day.</p>
+          @if (rewardSaved()) {
+            <span class="offer-art">🎉</span>
+            <span class="offer-eyebrow">You're all set</span>
+            <h3>See you next visit!</h3>
+            <p class="offer-copy">{{ rewardNote() || "We've saved your treat — just show this card when you're back." }}</p>
+            <button type="button" class="offer-cta" (click)="dismissOffer()">Back to my order</button>
+          } @else {
+            <span class="offer-art">🎁</span>
+            <span class="offer-eyebrow">{{ reviewOffer().eyebrow }}</span>
+            <h3>{{ reviewOffer().headline }}</h3>
+            <p class="offer-copy">{{ reviewOffer().copy }}</p>
+            <div class="offer-perk">
+              <span>✨</span>
+              <span class="offer-perk-text">
+                <strong>{{ reviewOffer().perk }}</strong>
+                <small>{{ reviewOffer().note }}</small>
+              </span>
+            </div>
+            <p class="offer-hint">{{ reviewOffer().hint }}</p>
 
             <app-customer-register-form
               [branchId]="offerBranchId"
               source="tracking"
-              [requireBirthday]="true"
+              [requireBirthday]="false"
+              [showBirthday]="true"
               [prefillName]="tabData()?.customerName || ''"
               [defaultConsent]="true"
-              submitLabel="Claim my treat"
-              consentLabel="Yes, send me birthday treats and occasional offers from this restaurant."
-              (registered)="onBirthdayRegistered()"
-              (failed)="onBirthdayFailed($event)"
+              [submitLabel]="reviewOffer().cta"
+              consentLabel="Send me occasional offers from this restaurant, plus birthday treats."
+              (registered)="onRewardRegistered()"
+              (failed)="onRegisterFailed($event)"
             />
-         }
-       </div>
-     </div>
-   }
+            <button type="button" class="offer-later" (click)="dismissOffer()">Maybe later</button>
+          }
+        </div>
+      </div>
+    }
 
   @if (showPaymentModal()) {
     <div class="review-overlay" (click)="closePaymentModal()">

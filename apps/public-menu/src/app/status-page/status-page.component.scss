@@ -1136,6 +1136,8 @@
   align-items: center;
   gap: 12px;
   padding: 30px 22px 24px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   border-radius: 22px;
   background: radial-gradient(circle at 12% 0%, rgba(245, 158, 11, 0.24), transparent 60%), var(--surface);
   border: 1px solid var(--border);
@@ -1183,6 +1185,27 @@
 .offer-cta {
   @extend .review-submit;
   background: linear-gradient(135deg, #fbbf24, #f97316);
+}
+
+.offer-hint {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.offer-later {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  padding: 4px 8px;
+  cursor: pointer;
 }
 
 .cash-confirm-actions {

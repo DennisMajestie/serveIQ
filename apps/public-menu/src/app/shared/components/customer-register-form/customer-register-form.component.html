@@ -7,9 +7,9 @@
     <span>Phone number</span>
     <input type="tel" name="phoneNumber" autocomplete="tel" placeholder="+2348012345678" maxlength="30" [(ngModel)]="phoneNumber" />
   </label>
-  @if (requireBirthday) {
+  @if (requireBirthday || showBirthday) {
     <label class="register-field">
-      <span>Date of birth</span>
+      <span>Date of birth @if (!requireBirthday) {<small> (optional)</small>}</span>
       <input type="date" name="dateOfBirth" [max]="maxBirthdayDate" [(ngModel)]="dateOfBirth" />
     </label>
   }
