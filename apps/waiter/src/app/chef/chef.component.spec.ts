@@ -6,6 +6,7 @@ import {
   MenuApiService,
   OrdersApiService,
   RealtimeSocketService,
+  StaffAwardsApiService,
 } from '@serveiq/shared/data-access';
 import { of, throwError } from 'rxjs';
 import { ChefComponent } from './chef.component';
@@ -87,6 +88,7 @@ describe('Chef screen', () => {
     getFeatureFlags.mockReturnValue(of({ kds_enabled: true }));
     TestBed.configureTestingModule({
       providers: [
+        { provide: StaffAwardsApiService, useValue: { mine: () => of({ shared: false }) } },
         { provide: OrdersApiService, useValue: api },
         { provide: MenuApiService, useValue: { getMenuItem } },
         { provide: BranchesApiService, useValue: { getFeatureFlags } },

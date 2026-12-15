@@ -158,6 +158,9 @@ export const API_CONFIG = {
       unsubscribe: '/api/v1/push/unsubscribe',
       test: '/api/v1/push/test',
     },
+    staffAwards: {
+      mine: '/api/v1/staff-awards/me',
+    },
     // Guests paying online or asking to pay staff
     checkout: {
       requests: '/api/v1/checkout/requests',

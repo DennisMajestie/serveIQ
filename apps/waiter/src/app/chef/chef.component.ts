@@ -26,6 +26,7 @@ import {
 } from '@serveiq/shared/models';
 import type { Socket } from 'socket.io-client';
 import { PhoneAlertsCardComponent } from '../phone-alerts/phone-alerts-card.component';
+import { MyScoreCardComponent } from '../my-score/my-score-card.component';
 import { KitchenSoundService } from './kitchen-sound.service';
 
 export type Stage = 'new' | 'cooking' | 'ready';
@@ -51,7 +52,7 @@ const MINUTES = [5, 10, 15, 20, 30, 60];
 
 @Component({
   selector: 'app-chef',
-  imports: [NgTemplateOutlet, A11yModule, PhoneAlertsCardComponent],
+  imports: [NgTemplateOutlet, A11yModule, PhoneAlertsCardComponent, MyScoreCardComponent],
   providers: [KitchenSoundService],
   templateUrl: './chef.component.html',
   styleUrls: ['./chef.component.scss'],
