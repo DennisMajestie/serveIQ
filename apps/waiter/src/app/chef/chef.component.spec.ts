@@ -215,6 +215,21 @@ describe('Chef screen', () => {
     expect(sound.say).toHaveBeenCalledWith('New order. Table 5. 3 Suya, No onion');
   });
 
+  it('keeps the screen on, again after the app was hidden, and lets go on leaving', async () => {
+    const release = vi.fn().mockResolvedValue(undefined);
+    const request = vi.fn().mockResolvedValue({ release });
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+    open([group([dish()])]);
+    await Promise.resolve();
+    expect(request).toHaveBeenCalledTimes(1);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await Promise.resolve();
+    expect(request).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+    expect(release).toHaveBeenCalled();
+    delete (navigator as any).wakeLock;
+  });
+
   it('warns once in the last minute', () => {
     open([group([cooking({ timerEndsAt: new Date(Date.now() + 70_000).toISOString() })])]);
     wait(5000);

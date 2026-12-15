@@ -393,6 +393,8 @@ span.photo { display: grid; place-items: center; font-size: 44px; color: var(--s
   b { font-size: 36px; line-height: 1.1; font-weight: 800; }
 }
 
+.alerts { display: block; margin-top: 16px; }
+
 .logout {
   display: flex;
   align-items: center;

@@ -151,6 +151,13 @@ export const API_CONFIG = {
       payer: '/api/v1/rewards/tab/:tabId/payer',
       apply: '/api/v1/rewards/tab/:tabId/apply',
     },
+    // Alerts on staff phones while the app is closed
+    push: {
+      key: '/api/v1/push/key',
+      subscribe: '/api/v1/push/subscribe',
+      unsubscribe: '/api/v1/push/unsubscribe',
+      test: '/api/v1/push/test',
+    },
     // Guests paying online or asking to pay staff
     checkout: {
       requests: '/api/v1/checkout/requests',

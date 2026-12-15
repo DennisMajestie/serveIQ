@@ -25,6 +25,7 @@ import {
   OrderGroupItem,
 } from '@serveiq/shared/models';
 import type { Socket } from 'socket.io-client';
+import { PhoneAlertsCardComponent } from '../phone-alerts/phone-alerts-card.component';
 import { KitchenSoundService } from './kitchen-sound.service';
 
 export type Stage = 'new' | 'cooking' | 'ready';
@@ -50,7 +51,7 @@ const MINUTES = [5, 10, 15, 20, 30, 60];
 
 @Component({
   selector: 'app-chef',
-  imports: [NgTemplateOutlet, A11yModule],
+  imports: [NgTemplateOutlet, A11yModule, PhoneAlertsCardComponent],
   providers: [KitchenSoundService],
   templateUrl: './chef.component.html',
   styleUrls: ['./chef.component.scss'],
@@ -167,6 +168,7 @@ export class ChefComponent implements OnInit, OnDestroy {
   private undoTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private problemTimer?: ReturnType<typeof setTimeout>;
   private lastReminder = Date.now();
+  private wakeLock: WakeLockSentinel | null = null;
 
   ngOnInit() {
     this.loadActiveChef();
@@ -175,16 +177,29 @@ export class ChefComponent implements OnInit, OnDestroy {
     this.subs.add(interval(15_000).subscribe(() => this.loadAll()));
     this.subs.add(interval(1000).subscribe(() => this.tick()));
     this.connectRealtime();
+    this.keepScreenOn();
   }
 
   ngOnDestroy() {
     this.destroyed = true;
+    this.wakeLock?.release().catch(() => undefined);
     this.flushDone();
     this.subs.unsubscribe();
     clearTimeout(this.problemTimer);
     for (const ev of Object.keys(this.handlers)) this.socket?.off(ev, this.handlers[ev]);
     this.socketSvc.disconnect();
     this.sound.close();
+  }
+
+  /** A sleeping screen cannot ring. Low battery may refuse this, which is fine. */
+  private async keepScreenOn() {
+    try {
+      const lock = await navigator.wakeLock?.request('screen');
+      if (this.destroyed) await lock?.release();
+      else this.wakeLock = lock ?? null;
+    } catch {
+      this.wakeLock = null;
+    }
   }
 
   // ===== Loading =====
@@ -357,8 +372,13 @@ export class ChefComponent implements OnInit, OnDestroy {
   }
 
   onVisibility() {
-    if (document.visibilityState === 'hidden') this.flushDone();
-    else this.loadAll();
+    if (document.visibilityState === 'hidden') {
+      this.flushDone();
+      return;
+    }
+    this.loadAll();
+    // The browser lets the screen sleep again each time the app is hidden.
+    this.keepScreenOn();
   }
 
   /** Leaving the screen must not lose a dish that was marked done. */
