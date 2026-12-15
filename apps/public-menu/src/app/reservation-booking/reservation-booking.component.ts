@@ -5,10 +5,12 @@ import { ReservationsApiService } from '@serveiq/shared/data-access';
 import {
   ReservationSource,
   AvailabilitySlot,
+  Reservation,
   CreateReservationRequest,
 } from '@serveiq/shared/models';
 import { ActivatedRoute } from '@angular/router';
 import Swal from 'sweetalert2';
+import { httpStatus } from '../shared/guest';
 
 const STEP_ORDER: ('date' | 'time' | 'details' | 'confirm')[] = ['date', 'time', 'details', 'confirm'];
 
@@ -34,6 +36,9 @@ export class ReservationBookingComponent implements OnInit {
   maxDate = '';
   isLoading = signal(false);
   isSubmitting = signal(false);
+  loadError = signal('');
+  booking = signal<Reservation | null>(null);
+  private request = 0;
 
   form = signal<CreateReservationRequest>({
     customerName: '',
@@ -78,18 +83,28 @@ export class ReservationBookingComponent implements OnInit {
 
   async loadSlots() {
     if (!this.branchId() || !this.selectedDate()) return;
+    // Only the latest answer counts when the guest changes their mind quickly.
+    const request = ++this.request;
     this.isLoading.set(true);
+    this.loadError.set('');
+    this.selectedSlot.set(null);
     try {
       const res = await this.reservationsApi.checkAvailability({
         date: this.selectedDate(),
         partySize: this.partySize(),
         branchId: this.branchId(),
       }).toPromise();
-      this.slots.set(res?.slots ?? []);
-    } catch {
-      Swal.fire({ icon: 'error', title: 'Failed to load slots', timer: 2000, showConfirmButton: false });
+      if (request === this.request) this.slots.set(res?.slots ?? []);
+    } catch (err) {
+      if (request !== this.request) return;
+      this.slots.set([]);
+      this.loadError.set(
+        httpStatus(err) === 400
+          ? 'This restaurant is not taking table bookings online.'
+          : 'Could not load the times. Check your internet and try again.',
+      );
     } finally {
-      this.isLoading.set(false);
+      if (request === this.request) this.isLoading.set(false);
     }
   }
 
@@ -107,15 +122,21 @@ export class ReservationBookingComponent implements OnInit {
 
   onPartyInput(event: Event) {
     const value = Number((event.target as HTMLInputElement).value);
-    this.partySize.set(Number.isFinite(value) ? value : 1);
+    this.setParty(Number.isFinite(value) ? Math.round(value) : 1);
   }
 
   incrementPartySize(): void {
-    this.partySize.update(v => Math.min(20, v + 1));
+    this.setParty(this.partySize() + 1);
   }
 
   decrementPartySize(): void {
-    this.partySize.update(v => Math.max(1, v - 1));
+    this.setParty(this.partySize() - 1);
+  }
+
+  /** Which tables fit depends on the party, so the times are checked again. */
+  private setParty(size: number): void {
+    this.partySize.set(Math.min(20, Math.max(1, size)));
+    this.loadSlots();
   }
 
   selectSlot(slot: AvailabilitySlot) {
@@ -142,6 +163,11 @@ export class ReservationBookingComponent implements OnInit {
         .create(
           {
             ...f,
+            customerName: f.customerName.trim(),
+            customerPhone: f.customerPhone.trim(),
+            // Left blank, these must not be sent: an empty email is refused.
+            customerEmail: f.customerEmail?.trim() || undefined,
+            specialRequests: f.specialRequests?.trim() || undefined,
             partySize: this.partySize(),
             reservationTime: this.selectedSlot()!.start,
           },
@@ -150,18 +176,8 @@ export class ReservationBookingComponent implements OnInit {
         .toPromise();
 
       if (res) {
+        this.booking.set(res);
         this.step.set('confirm');
-        Swal.fire({
-          icon: 'success',
-          title: 'Reservation Confirmed!',
-          html: `
-            <p>Your table is booked for <strong>${this.formatDateTime(res.reservationTime)}</strong></p>
-            <p>Party of <strong>${res.partySize}</strong></p>
-            <p>Confirmation code: <code>${res.confirmationCode}</code></p>
-            <p class="mt-2 text-sm text-muted">Save this code to manage your reservation</p>
-          `,
-          confirmButtonText: 'Done',
-        });
       }
     } catch (err: any) {
       Swal.fire({
@@ -177,6 +193,7 @@ export class ReservationBookingComponent implements OnInit {
   restart() {
     this.step.set('date');
     this.selectedSlot.set(null);
+    this.booking.set(null);
     this.form.set({
       customerName: '',
       customerPhone: '',

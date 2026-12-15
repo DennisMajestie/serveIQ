@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { CustomerApiService } from '../services/customer-api.service';
 import { CartService } from '../services/cart.service';
+import { httpStatus } from '../shared/guest';
 
 type CallStatus = 'idle' | 'pending' | 'queued' | 'accepted' | 'arrived' | 'resolved' | 'cancelled';
 
@@ -133,7 +134,8 @@ export class CallWaiterComponent implements OnInit, OnDestroy {
         this.busy.set(false);
       },
       error: () => {
-        this.reset();
+        // The waiter is still coming. Saying it was cancelled would be untrue.
+        this.message.set('Could not cancel. Check your connection and try again.');
         this.busy.set(false);
       },
     });
@@ -167,7 +169,10 @@ export class CallWaiterComponent implements OnInit, OnDestroy {
           }
         }
       },
-      error: () => this.stopPolling(),
+      error: (err) => {
+        // Keep asking through a bad connection; stop only if the call is gone.
+        if (httpStatus(err) === 404) this.reset();
+      },
     });
   }
 

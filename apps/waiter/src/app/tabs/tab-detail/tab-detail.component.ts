@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, inject, signal, computed, ChangeDetection
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TabsApiService, OrdersApiService, TablesApiService, BusinessApiService, ENVIRONMENT_CONFIG, showApiErrorToast, NotificationsApiService, OfflineCacheService } from '@serveiq/shared/data-access';
-import { Tab, OrderItem, Table, MenuItem, resolveImageUrl, OrderGroup, NotificationType } from '@serveiq/shared/models';
+import { Tab, OrderItem, Table, MenuItem, escapeHtml, resolveImageUrl, OrderGroup, NotificationType } from '@serveiq/shared/models';
 import Swal from 'sweetalert2';
 import { interval, Subscription, from } from 'rxjs';
 import { CurrencyContextService } from '../../services/currency-context.service';
@@ -144,6 +144,17 @@ export class TabDetailComponent implements OnInit, OnDestroy {
     return this.orderStatus() === 'OUT_FOR_DELIVERY';
   });
 
+  /** Still "cooking" after its time: the cook most likely forgot to tap Done. */
+  overdueItems(): any[] {
+    return (this.activeOrder()?.items ?? []).filter(
+      (item: any) =>
+        !item._actionDone &&
+        this.getOrderStatus(item) === 'PREPARING' &&
+        this.hasItemCountdown(item) &&
+        this.itemRemainingSeconds(item) === 0,
+    );
+  }
+
   copiedId = signal<string | null>(null);
 
   copyToClipboard(value: string) {
@@ -153,11 +164,12 @@ export class TabDetailComponent implements OnInit, OnDestroy {
     setTimeout(() => { this.copiedId.set(null); }, 2000);
   }
 
-  markDelivered() {
-    const items = (this.activeOrder()?.items ?? []).filter((item: any) =>
+  markDelivered(
+    items: any[] = (this.activeOrder()?.items ?? []).filter((item: any) =>
       !(item as any)._actionDone &&
       ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(this.getOrderStatus(item)),
-    );
+    ),
+  ) {
     if (items.length === 0) {
       Swal.fire({ icon: 'info', title: 'Nothing to deliver', text: 'No items are ready for delivery.', background: '#0b1220', color: '#fca5a5' });
       return;
@@ -289,7 +301,7 @@ export class TabDetailComponent implements OnInit, OnDestroy {
   private readRouterStateOnce() {
     if (this.orderPosted) return;
 
-    const state = history.state as { selectedItems?: Array<{ id: string; name: string; qty: number; selectedPortionId?: string; portionName?: string; portionPrice?: number; price: number; department?: string; estimated_preparation_time_seconds?: number }> } | undefined;
+    const state = history.state as { selectedItems?: Array<{ id: string; name: string; qty: number; selectedPortionId?: string; portionName?: string; portionPrice?: number; notes?: string; price: number; department?: string; estimated_preparation_time_seconds?: number }> } | undefined;
     if (state?.selectedItems?.length) {
       this.orderPosted = true;
       this.addItemsFromMenu(state.selectedItems);
@@ -576,7 +588,7 @@ export class TabDetailComponent implements OnInit, OnDestroy {
           ${item.notes ? `
           <div style="padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.06);">
             <div style="color: #888; margin-bottom: 4px;">Notes</div>
-            <div style="color: #fff;">${item.notes}</div>
+            <div style="color: #fff;">${escapeHtml(item.notes)}</div>
           </div>` : ''}
         </div>
       `,
@@ -614,12 +626,12 @@ export class TabDetailComponent implements OnInit, OnDestroy {
     this.router.navigate(['/notifications']);
   }
 
-  private addItemsFromMenu(selectedItems: Array<{ id: string; name: string; qty: number; selectedPortionId?: string; portionName?: string; portionPrice?: number; price: number; department?: string; estimated_preparation_time_seconds?: number }>) {
+  private addItemsFromMenu(selectedItems: Array<{ id: string; name: string; qty: number; selectedPortionId?: string; portionName?: string; portionPrice?: number; notes?: string; price: number; department?: string; estimated_preparation_time_seconds?: number }>) {
     const orderItems = selectedItems.map(item => ({
       menu_item_id: item.id,
       name: item.name,
       quantity: item.qty,
-      notes: item.portionName ? `Portion: ${item.portionName}` : '',
+      notes: [item.portionName ? `Portion: ${item.portionName}` : '', item.notes].filter(Boolean).join(', '),
       ...(item.department ? { department: item.department } : {}),
       ...(item.estimated_preparation_time_seconds
         ? { estimated_preparation_time_seconds: item.estimated_preparation_time_seconds }

@@ -25,6 +25,7 @@ export class LegacyBillComponent implements OnInit {
   private menuService = inject(MenuApiService);
 
   private currentDiscountKobo = 0;
+  private discountError = '';
 
   tabId = signal('');
   bill = signal<Bill | null>(null);
@@ -248,34 +249,21 @@ export class LegacyBillComponent implements OnInit {
           catchError(() => of(bill))
         )
       ),
-      catchError(() =>
-        this.billService.generate(this.tabId(), { discountKobo }).pipe(
-          switchMap((bill) =>
-            this.ordersService.getByTab(this.tabId()).pipe(
-              map((items) => {
-                bill.orderItems = this.mapOrderItems(items);
-                this.currentDiscountKobo = bill.discountKobo;
-                return bill;
-              }),
-              catchError(() => of(bill))
-            )
-          ),
-          catchError(() =>
-            this.ordersService.getByTab(this.tabId()).pipe(
-              map((items) => {
-                const orderItems = this.mapOrderItems(items);
-                this.currentDiscountKobo = discountKobo;
-                return this.buildBillFromOrders(this.tabId(), discountKobo, orderItems);
-              }),
-              catchError(() => of(null))
-            )
-          )
-        )
-      )
+      // A refusal must be shown as one. This used to fall back to a bill worked
+      // out on the phone, which showed a discount the backend had not given.
+      catchError((err) => {
+        this.discountError = err?.serverMessage || err?.error?.message || '';
+        return of(null);
+      })
     ).subscribe((bill: Bill | null) => {
       if (!bill) {
-        this.error.set('Could not apply discount. Please try again.');
         this.isLoading.set(false);
+        Swal.fire({
+          icon: 'error',
+          title: 'Discount not changed',
+          text: this.discountError || 'Check the connection and try again. The bill has not changed.',
+          confirmButtonColor: '#f97316',
+        });
         return;
       }
       this.bill.set(bill);

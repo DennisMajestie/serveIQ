@@ -4,12 +4,14 @@ import { RouterModule } from '@angular/router';
 import { AuthService, UserApiService } from '@serveiq/shared/data-access';
 import { User, UiThemeVariant } from '@serveiq/shared/models';
 import { ThemePreferenceService } from '../core/theme-preference.service';
+import { PhoneAlertsCardComponent } from '../phone-alerts/phone-alerts-card.component';
+import { MyScoreCardComponent } from '../my-score/my-score-card.component';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, PhoneAlertsCardComponent, MyScoreCardComponent],
   templateUrl: './profile.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./profile.component.scss']

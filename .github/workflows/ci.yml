@@ -28,6 +28,10 @@ jobs:
         run: npx nx test admin
       - name: Test waiter
         run: npx nx test waiter
+      - name: Lint public-menu
+        run: npx nx lint public-menu
+      - name: Test public-menu
+        run: npx nx test public-menu
       - name: Build admin
         run: npx nx build admin
       - name: Build waiter

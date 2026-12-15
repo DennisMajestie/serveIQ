@@ -7,11 +7,14 @@ import { OfflineSyncEngine, OfflineCacheService, ENVIRONMENT_CONFIG } from '@ser
 import { revealIconsWhenFontReady } from '@serveiq/shared/models';
 import { firstValueFrom } from 'rxjs';
 import { WaiterCallAlertComponent } from './waiter-calls/waiter-call-alert.component';
+import { PaymentAlertComponent } from './payments/payment-alert.component';
+import { PhoneAlertsPromptComponent } from './phone-alerts/phone-alerts-prompt.component';
+import { PhoneAlertsService } from './phone-alerts/phone-alerts.service';
 import { WaiterCallAlertService } from './waiter-calls/waiter-call-alert.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterModule, OfflineBannerComponent, WaiterCallAlertComponent],
+  imports: [CommonModule, RouterModule, OfflineBannerComponent, WaiterCallAlertComponent, PaymentAlertComponent, PhoneAlertsPromptComponent],
   selector: 'app-root',
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -23,10 +26,12 @@ export class App implements OnInit {
   private cache = inject(OfflineCacheService);
   private env = inject(ENVIRONMENT_CONFIG);
   private callAlert = inject(WaiterCallAlertService);
+  private phoneAlerts = inject(PhoneAlertsService);
 
   async ngOnInit() {
     revealIconsWhenFontReady();
     this.callAlert.connect();
+    this.phoneAlerts.start();
     await this.bootstrapOfflineCache();
   }
 

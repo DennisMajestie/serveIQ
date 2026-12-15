@@ -22,3 +22,19 @@
   vertical-align: middle;
 }
 
+/* Phones zoom the page when a focused field has text under 16px. */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

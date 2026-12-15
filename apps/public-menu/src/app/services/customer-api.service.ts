@@ -1,12 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpBackend, HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import {
-  CustomerProfile,
-  RegisterCustomerRequest,
-  snakeToCamel,
-} from '@serveiq/shared/models';
+import { snakeToCamel } from '@serveiq/shared/models';
 import { ENVIRONMENT_CONFIG } from '@serveiq/shared/data-access';
+import { guestSessionId } from '../shared/guest';
 
 export interface OpenTabResponse {
   id: string;
@@ -28,35 +25,25 @@ export interface PlaceOrderResponse {
   orders: { id: string; menuItemId: string; quantity: number; subtotalKobo: number; orderStatus: string }[];
 }
 
-export interface PaymentMethod {
-  type: 'terminal' | 'pos' | 'transfer' | 'cash';
-  id?: string;
-  label?: string;
-  accountNumber?: string;
-  hasTransfer?: boolean;
-  autoConfirm?: boolean;
-  provider?: string;
-  terminals?: { id: string; label: string }[];
-  /** Cash is confirmed by a supervisor at the counter, not by a gateway. */
-  requiresCounterConfirmation?: boolean;
-}
-
-export interface PaymentInitResponse {
-  billId: string;
-  tabId: string;
+/** What is owed, who is paying, and the ways to pay. */
+export interface CheckoutState {
   amountKobo: number;
-  amountFormatted: string;
-  currency?: string;
-  paymentReference?: string;
-  paymentMethods: PaymentMethod[];
-}
-
-export interface PaymentStatusResponse {
-  tabId: string;
-  tabStatus: string;
-  paymentStatus: string;
-  paymentMethod?: string | null;
-  paidAt: string | null;
+  currency: string;
+  paid: boolean;
+  ready: boolean;
+  /** The guest asked to pay a person, and nobody has confirmed it yet. */
+  requested: 'cash' | 'card' | null;
+  methods: { online: { id: string; label: string }[]; card: boolean; cash: boolean };
+  /** Someone is on a payment page now. The address is only sent to their phone. */
+  live: {
+    providerLabel: string;
+    payerName: string | null;
+    mine: boolean;
+    checkoutUrl: string | null;
+    expiresAt: string;
+  } | null;
+  /** How this phone's latest try ended. */
+  myLast: { status: string; amountKobo: number; at: string } | null;
 }
 
 export interface DeliveryAddressDetails {
@@ -122,6 +109,27 @@ export interface TabStatusResponse {
   }[];
 }
 
+/** The reward offer at a table, and where this guest stands. */
+export interface TableRewards {
+  enabled: boolean;
+  canJoin?: boolean;
+  joined?: boolean;
+  paid?: boolean;
+  offer?: {
+    payerPercent: number;
+    payerMaxKobo: number;
+    welcomePercent: number;
+    welcomeMaxKobo: number;
+    validDays: number;
+  };
+  reward?: {
+    type: 'payer' | 'welcome';
+    percent: number;
+    maxDiscountKobo: number | null;
+    expiresAt: string;
+  } | null;
+}
+
 export interface TrackingData {
   businessName: string;
   branchName: string;
@@ -159,8 +167,6 @@ export interface TrackingData {
   }[];
 }
 
-export const CUSTOMER_TOKEN_KEY = 'serveiq_customer_token';
-
 @Injectable({ providedIn: 'root' })
 export class CustomerApiService {
   private http: HttpClient;
@@ -191,7 +197,7 @@ export class CustomerApiService {
     );
   }
 
-  placeOrder(tabId: string, trackingCode: string, items: { menu_item_id: string; quantity: number; notes?: string; modifiers?: any[] }[], meta?: { branch_id?: string; customer_name?: string; party_size?: number; pickup_mode?: string; delivery_details?: DeliveryAddressDetails }): Observable<PlaceOrderResponse> {
+  placeOrder(tabId: string, trackingCode: string, items: { menu_item_id: string; quantity: number; notes?: string; modifiers?: any[] }[], meta?: { branch_id?: string; customer_name?: string; party_size?: number; pickup_mode?: string; delivery_details?: DeliveryAddressDetails; client_order_key?: string }): Observable<PlaceOrderResponse> {
     const url = `${this.apiUrl}/api/v1/public/tabs/${tabId}/orders`;
     return this.http.post<any>(url, { items, ...meta }, { headers: { 'x-tracking-code': trackingCode, 'Content-Type': 'application/json' } }).pipe(
       map(res => {
@@ -239,38 +245,79 @@ export class CustomerApiService {
     );
   }
 
-  initializePayment(tabId: string, trackingCode: string): Observable<PaymentInitResponse> {
-    const url = `${this.apiUrl}/api/v1/public/payments/initialize`;
-    return this.http.post<any>(url, { tab_id: tabId, tracking_code: trackingCode }).pipe(
-      map(res => {
-        let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
-        while (data && typeof data === 'object' && 'data' in data) data = data.data;
-        return snakeToCamel<PaymentInitResponse>(data);
+  getCheckout(tabId: string, trackingCode: string, payerKey: string): Observable<CheckoutState> {
+    return this.http
+      .get<{ data: unknown }>(`${this.apiUrl}/api/v1/public/payments/checkout`, {
+        params: { tab_id: tabId, tracking_code: trackingCode },
+        headers: { 'x-payer-key': payerKey },
       })
-    );
+      .pipe(map((res) => snakeToCamel<CheckoutState>(res.data)));
   }
 
-  getPaymentStatus(tabId: string, trackingCode: string): Observable<PaymentStatusResponse> {
-    const url = `${this.apiUrl}/api/v1/public/payments/status?tab_id=${tabId}&tracking_code=${trackingCode}`;
-    return this.http.get<any>(url).pipe(
-      map(res => {
-        let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
-        while (data && typeof data === 'object' && 'data' in data) data = data.data;
-        return snakeToCamel<PaymentStatusResponse>(data);
-      })
-    );
+  /** Holds the bill for this phone and returns the provider's payment page. */
+  startCheckout(
+    tabId: string,
+    trackingCode: string,
+    payerKey: string,
+    provider: string,
+    guestToken?: string,
+  ): Observable<{ checkoutUrl: string }> {
+    return this.http
+      .post<{ data: unknown }>(
+        `${this.apiUrl}/api/v1/public/payments/checkout/start`,
+        { tab_id: tabId, tracking_code: trackingCode, payer_key: payerKey, provider },
+        { headers: guestToken ? { 'x-guest-token': guestToken } : {} },
+      )
+      .pipe(map((res) => snakeToCamel<{ checkoutUrl: string }>(res.data)));
   }
 
-  /** Customer chooses to pay with cash at the counter. Holds the takeaway order
-   *  pending supervisor confirmation. Poll getPaymentStatus until 'paid'. */
-  submitCashIntent(tabId: string, trackingCode: string): Observable<any> {
-    const url = `${this.apiUrl}/api/v1/public/payments/cash-intent`;
-    return this.http.post<any>(url, { tab_id: tabId, tracking_code: trackingCode }).pipe(
-      map(res => {
-        let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
-        while (data && typeof data === 'object' && 'data' in data) data = data.data;
-        return snakeToCamel<any>(data);
+  /** Has the server ask the provider whether this phone's payment arrived. */
+  checkCheckout(tabId: string, trackingCode: string, payerKey: string): Observable<CheckoutState> {
+    return this.postCheckout('check', tabId, trackingCode, payerKey);
+  }
+
+  cancelCheckout(tabId: string, trackingCode: string, payerKey: string): Observable<CheckoutState> {
+    return this.postCheckout('cancel', tabId, trackingCode, payerKey);
+  }
+
+  private postCheckout(action: 'check' | 'cancel', tabId: string, trackingCode: string, payerKey: string) {
+    return this.http
+      .post<{ data: unknown }>(`${this.apiUrl}/api/v1/public/payments/checkout/${action}`, {
+        tab_id: tabId,
+        tracking_code: trackingCode,
+        payer_key: payerKey,
       })
+      .pipe(map((res) => snakeToCamel<CheckoutState>(res.data)));
+  }
+
+  /** Tells staff this guest wants to pay them by card or cash. */
+  requestPayment(tabId: string, trackingCode: string, method: 'card' | 'cash'): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/api/v1/public/payments/request`, {
+      tab_id: tabId,
+      tracking_code: trackingCode,
+      method,
+    });
+  }
+
+  getTableRewards(code: string, guestToken?: string): Observable<TableRewards> {
+    const headers: Record<string, string> = guestToken ? { 'x-guest-token': guestToken } : {};
+    return this.http
+      .get<{ data: unknown }>(`${this.apiUrl}/api/v1/public/tabs/${encodeURIComponent(code)}/rewards`, { headers })
+      .pipe(map((res) => snakeToCamel<TableRewards>(res.data)));
+  }
+
+  joinTable(code: string, name: string, phone: string): Observable<{ joined: boolean; guestToken: string }> {
+    return this.http
+      .post<{ data: unknown }>(`${this.apiUrl}/api/v1/public/tabs/${encodeURIComponent(code)}/join`, { name, phone })
+      .pipe(map((res) => snakeToCamel<{ joined: boolean; guestToken: string }>(res.data)));
+  }
+
+  /** This guest is paying from their own phone. */
+  markPaying(code: string, guestToken: string): Observable<unknown> {
+    return this.http.post(
+      `${this.apiUrl}/api/v1/public/tabs/${encodeURIComponent(code)}/paying`,
+      {},
+      { headers: { 'x-guest-token': guestToken } },
     );
   }
 
@@ -287,7 +334,7 @@ export class CustomerApiService {
   }
 
   getTrackingByCode(code: string, branchId?: string): Observable<TrackingData> {
-    const url = `${this.apiUrl}/api/v1/tracking/${code}`;
+    const url = `${this.apiUrl}/api/v1/tracking/${encodeURIComponent(code)}`;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (branchId) headers['X-Branch-Id'] = branchId;
     return this.http.get<any>(url, { headers }).pipe(
@@ -312,11 +359,9 @@ export class CustomerApiService {
   }
 
   /** Customer calls a waiter for a table (public, no auth). */
-  callWaiter(branchId: string, tableId: string, customerSessionId?: string): Observable<any> {
+  callWaiter(branchId: string, tableId: string): Observable<any> {
     const url = `${this.apiUrl}/api/v1/waiter-calls?branchId=${encodeURIComponent(branchId)}`;
-    const body: any = { tableId };
-    if (customerSessionId) body.customerSessionId = customerSessionId;
-    return this.http.post<any>(url, body).pipe(
+    return this.http.post<any>(url, { tableId, customerSessionId: guestSessionId() }).pipe(
       map(res => {
         let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
         while (data && typeof data === 'object' && 'data' in data) data = data.data;
@@ -339,7 +384,7 @@ export class CustomerApiService {
 
   /** Customer looks up any active waiter call for their table. */
   getWaiterCallByTable(tableId: string): Observable<any> {
-    const url = `${this.apiUrl}/api/v1/waiter-calls/table/${tableId}`;
+    const url = `${this.apiUrl}/api/v1/waiter-calls/table/${tableId}?sessionId=${guestSessionId()}`;
     return this.http.get<any>(url).pipe(
       map(res => {
         let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
@@ -352,56 +397,12 @@ export class CustomerApiService {
   /** Customer cancels the active waiter call for their table (public). */
   cancelWaiterCallByTable(tableId: string): Observable<any> {
     const url = `${this.apiUrl}/api/v1/waiter-calls/table/${tableId}/cancel`;
-    return this.http.post<any>(url, {}).pipe(
+    return this.http.post<any>(url, { customerSessionId: guestSessionId() }).pipe(
       map(res => {
         let data = res && typeof res === 'object' && 'data' in res ? res.data : res;
         while (data && typeof data === 'object' && 'data' in data) data = data.data;
         return data;
       })
     );
-  }
-
-  registerCustomer(data: RegisterCustomerRequest): Observable<CustomerProfile & { accessToken: string }> {
-    const url = `${this.apiUrl}/api/v1/public/customers/register`;
-    const body: Record<string, string | boolean> = {
-      full_name: data.fullName,
-      phone_number: data.phoneNumber,
-      source: data.source || 'qr',
-    };
-    if (data.email) body['email'] = data.email;
-    if (data.dateOfBirth) body['date_of_birth'] = data.dateOfBirth;
-    if (data.marketingConsent) body['marketing_consent'] = true;
-    if (data.referralCode) body['referral_code'] = data.referralCode;
-    if (data.branchId) body['branch_id'] = data.branchId;
-    return this.http.post<any>(url, body).pipe(
-      map(res => {
-        let payload = res && typeof res === 'object' && 'data' in res ? res.data : res;
-        while (payload && typeof payload === 'object' && 'data' in payload) payload = payload.data;
-        return snakeToCamel<CustomerProfile & { accessToken: string }>(payload);
-      })
-    );
-  }
-
-  getCustomerProfile(token: string): Observable<CustomerProfile> {
-    const url = `${this.apiUrl}/api/v1/public/customers/me`;
-    return this.http.get<any>(url, { headers: { 'x-customer-token': token } }).pipe(
-      map(res => {
-        let payload = res && typeof res === 'object' && 'data' in res ? res.data : res;
-        while (payload && typeof payload === 'object' && 'data' in payload) payload = payload.data;
-        return snakeToCamel<CustomerProfile>(payload);
-      })
-    );
-  }
-
-  getCustomerToken(): string | null {
-    return localStorage.getItem(CUSTOMER_TOKEN_KEY);
-  }
-
-  setCustomerToken(token: string): void {
-    localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
-  }
-
-  clearCustomerToken(): void {
-    localStorage.removeItem(CUSTOMER_TOKEN_KEY);
   }
 }

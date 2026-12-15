@@ -145,6 +145,29 @@ export const API_CONFIG = {
       removeCashRequest: '/api/v1/bills/tab/:tabId/remove-cash-request',
       receipt: '/api/v1/bills/tab/:tabId/receipt',
     },
+    // Table guests and their rewards
+    rewards: {
+      tab: '/api/v1/rewards/tab/:tabId',
+      payer: '/api/v1/rewards/tab/:tabId/payer',
+      apply: '/api/v1/rewards/tab/:tabId/apply',
+    },
+    // Alerts on staff phones while the app is closed
+    push: {
+      key: '/api/v1/push/key',
+      subscribe: '/api/v1/push/subscribe',
+      unsubscribe: '/api/v1/push/unsubscribe',
+      test: '/api/v1/push/test',
+    },
+    staffAwards: {
+      mine: '/api/v1/staff-awards/me',
+    },
+    // Guests paying online or asking to pay staff
+    checkout: {
+      requests: '/api/v1/checkout/requests',
+      group: '/api/v1/checkout/group/:key',
+      release: '/api/v1/checkout/group/:key/release',
+      paidByCard: '/api/v1/checkout/group/:key/paid-by-card',
+    },
     // Suppliers
     suppliers: {
       list: '/api/v1/suppliers',

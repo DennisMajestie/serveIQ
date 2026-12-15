@@ -17,6 +17,7 @@
     "paths": {
       "@serveiq/shared/models": ["./libs/shared/models/src/index.ts"],
       "@serveiq/shared/data-access": ["./libs/shared/data-access/src/index.ts"],
+      "@serveiq/shared/ui": ["./libs/shared/ui/src/index.ts"],
       "@serveiq/models": ["./libs/shared/models/src/index.ts"],
       "@serveiq/data-access": ["./libs/shared/data-access/src/index.ts"]
     },

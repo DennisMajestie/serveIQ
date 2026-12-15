@@ -85,6 +85,23 @@
           </button>
         </div>
       }
+      @if (overdueItems().length) {
+        <div class="mb-5 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex flex-col gap-3">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-amber-400">timer_off</span>
+            <div>
+              <p class="text-amber-300 text-sm font-semibold">Cooking time is over</p>
+              <p class="text-amber-200/80 text-sm">Check with the kitchen. If you already served it, tap below.</p>
+              @for (item of overdueItems(); track item.id) {
+                <p class="text-sm font-semibold mt-1">{{ item.quantity }}x {{ getItemName(item) }}</p>
+              }
+            </div>
+          </div>
+          <button type="button" (click)="markDelivered(overdueItems())" class="min-h-[56px] px-6 rounded-full bg-[#4be277] text-[#003915] text-sm font-semibold active:scale-95 transition-transform">
+            I have served it
+          </button>
+        </div>
+      }
       @if (orderStatus() === 'DELIVERED') {
         <div class="mb-5 p-4 rounded-2xl bg-[#4be277]/10 border border-[#4be277]/20 flex items-center gap-3">
           <span class="material-symbols-outlined text-[#4be277]">check_circle</span>
@@ -153,7 +170,7 @@
                     <div class="min-w-0">
                       <h4 class="text-[18px] leading-[1.6] text-[#dce1fb] truncate" style="font-family:'Inter',sans-serif">{{ getItemName(item) || 'Unknown Item' }}</h4>
                       @if (item.notes) {
-                        <p class="text-[12px] leading-none font-medium text-[#bccbb9] truncate" style="font-family:'Inter',sans-serif">{{ item.notes }}</p>
+                        <p class="text-[14px] leading-snug font-semibold text-[#dce1fb] break-words" style="font-family:'Inter',sans-serif">{{ item.notes }}</p>
                       }
                       <div class="flex items-center gap-2 mt-1.5">
                         <span class="status-badge {{ getStatusClass(item) }}">{{ getStatusLabel(item) }}</span>

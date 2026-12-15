@@ -657,7 +657,7 @@ export class OrderQueueComponent implements OnInit, OnDestroy {
           Swal.fire({
             icon: 'error',
             title: 'Error',
-            text: err?.error?.message || 'Failed to confirm cash payment',
+            text: err?.serverMessage || 'Failed to confirm cash payment',
             background: '#1A1A1A',
             color: '#fff',
           });
@@ -714,7 +714,7 @@ export class OrderQueueComponent implements OnInit, OnDestroy {
           Swal.fire({
             icon: 'error',
             title: 'Error',
-            text: err?.error?.message || 'Failed to remove cash request',
+            text: err?.serverMessage || 'Failed to remove cash request',
             background: '#1A1A1A',
             color: '#fff',
           });

@@ -1,10 +1,9 @@
 import { Component, OnInit, OnDestroy, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
 import { Router, ActivatedRoute } from '@angular/router';
-import { environment } from '../../../environments/environment';
 import {
+  BillsApiService,
   TabsApiService,
   TablesApiService,
   PosApiService,
@@ -14,6 +13,8 @@ import {
 } from '@serveiq/shared/data-access';
 import { Bill, Tab, Table } from '@serveiq/shared/models';
 import Swal from 'sweetalert2';
+import { PaymentCheckService } from '../../payments/payment-check.service';
+import { EarnedDiscountService } from '../../services/earned-discount.service';
 import { CurrencyContextService } from '../../services/currency-context.service';
 import { OfflineDataService } from '../../services/offline-data.service';
 import { interval, Subscription, switchMap, map, of } from 'rxjs';
@@ -33,8 +34,10 @@ export class PaymentComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private tabService = inject(TabsApiService);
   private tableService = inject(TablesApiService);
-  private http = inject(HttpClient);
+  private billsApi = inject(BillsApiService);
   private posApi = inject(PosApiService);
+  private earnedDiscount = inject(EarnedDiscountService);
+  private checks = inject(PaymentCheckService);
   private erp = inject(MoniepointErpApiService);
   private currency = inject(CurrencyContextService);
   private offlineData = inject(OfflineDataService);
@@ -83,6 +86,11 @@ export class PaymentComponent implements OnInit, OnDestroy {
         this.loadBill(id);
       }
     });
+    // Opened from an alert: the guest already said how they want to pay.
+    this.route.queryParamMap?.subscribe((params) => {
+      const method = params.get('method');
+      if (method === 'cash' || method === 'card') this.selectMethod(method);
+    });
   }
 
   ngOnDestroy() {
@@ -95,7 +103,7 @@ export class PaymentComponent implements OnInit, OnDestroy {
         if (tab) {
           this.tabType.set((tab as any).tabType ?? (tab as any).tab_type ?? '');
           if (this.isTakeaway() && this.selectedMethod === 'cash') {
-            this.selectedMethod = 'card';
+            this.selectMethod('card');
           }
           if (tab.tableId) {
             this.offlineData.getTable(tab.tableId).subscribe({
@@ -250,7 +258,30 @@ export class PaymentComponent implements OnInit, OnDestroy {
     if (!clean) this.isEditingAmount = false;
   }
 
-  confirmPayment() {
+  /**
+   * Settle earned discounts and who is paying before any money is taken. Returns
+   * true when payment can go ahead at the amount already on screen.
+   */
+  private async settleEarnedDiscount(): Promise<boolean> {
+    const outcome = await this.earnedDiscount.beforePayment(this.tabId(), this.bill());
+    if (outcome === 'ready') return true;
+    if (outcome !== 'stop') {
+      // The total has changed, so staff see the new amount and tell the guest
+      // before confirming.
+      const updated = outcome;
+      this.bill.update((b) => ({ ...(b as Bill), ...updated, orderItems: b?.orderItems ?? [] }));
+      this.currentAmount.set((updated.totalKobo / 100).toFixed(2));
+      this.isEditingAmount = false;
+    }
+    return false;
+  }
+
+  /** A restaurant with no registered card machine can still confirm a card. */
+  get needsTerminal(): boolean {
+    return this.selectedMethod !== 'cash' && this.terminals().length > 0 && !this.selectedTerminalId();
+  }
+
+  async confirmPayment() {
     if (this.pendingCount() > 0) {
       Swal.fire({
         icon: 'warning',
@@ -265,10 +296,13 @@ export class PaymentComponent implements OnInit, OnDestroy {
       });
       return;
     }
-      if (this.selectedMethod !== 'cash' && !this.selectedTerminalId()) {
+      if (this.needsTerminal) {
         Swal.fire({ icon: 'warning', title: 'Terminal Required', text: 'Please select a POS terminal to process this payment.', background: '#1e293b', color: '#fff', confirmButtonColor: '#f97316' });
         return;
       }
+
+    if (!(await this.checks.beforeTaking(this.tabId()))) return;
+    if (!(await this.settleEarnedDiscount())) return;
 
     Swal.fire({
       title: 'Confirm Payment?',
@@ -285,7 +319,7 @@ export class PaymentComponent implements OnInit, OnDestroy {
       `,
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: 'Yes, Complete Payment',
+      confirmButtonText: 'Payment completed',
       cancelButtonText: 'Cancel',
       confirmButtonColor: '#f97316',
       cancelButtonColor: '#6b7280',
@@ -301,8 +335,10 @@ export class PaymentComponent implements OnInit, OnDestroy {
       if (this.selectedMethod !== 'cash') {
         const terminal = this.terminals().find(t => t.id === this.selectedTerminalId());
         const serial = terminal?.serialNumber ?? '';
-        if (serial) {
-          this.settleViaTerminal(terminal, serial, amount, apiMethod);
+        // The terminal request is tied to the bill, so it needs the bill's own id.
+        const billId = this.bill()?.id;
+        if (serial && billId) {
+          this.settleViaTerminal(terminal, serial, amount, apiMethod, billId);
           return;
         }
       }
@@ -318,22 +354,26 @@ export class PaymentComponent implements OnInit, OnDestroy {
    * terminal; the Moniepoint webhook then settles the bill (matched by the
    * bill payment reference), surfacing as `paidAt` via normal bill polling.
    */
-  private settleViaTerminal(terminal: any, serial: string, amount: number, apiMethod: string) {
+  private settleViaTerminal(terminal: any, serial: string, amount: number, apiMethod: string, billId: string) {
     this.pushStatus.set('sending');
     this.erp.push({
       terminalSerial: serial,
       amount,
-      billId: this.tabId(),
+      billId,
       paymentMethod: apiMethod === 'transfer' ? 'POS_TRANSFER' : 'CARD_PURCHASE',
     }).subscribe({
       next: () => {
         this.pushStatus.set('pending');
         this.startPaymentPolling(this.tabId());
-        this.startPushPolling(this.tabId());
+        this.startPushPolling(billId);
       },
       error: (err) => {
         this.isProcessing.set(false);
         this.pushStatus.set('');
+        if (err?.details?.meta?.code === 'PAYMENT_IN_PROGRESS') {
+          this.checks.explain(this.tabId(), err);
+          return;
+        }
         const message = err?.serverMessage || err?.message || 'Could not send the payment request to the terminal.';
         Swal.fire({
           icon: 'error',
@@ -354,10 +394,10 @@ export class PaymentComponent implements OnInit, OnDestroy {
   }
 
   /** Watch the push + the linked bill until the terminal settles it. */
-  private startPushPolling(tabId: string) {
+  private startPushPolling(billId: string) {
     this.stopPushPolling();
     this.pushPollSubscription = interval(3000).pipe(
-      switchMap(() => this.erp.listPushes({ billId: tabId }).pipe(
+      switchMap(() => this.erp.listPushes({ billId }).pipe(
         catchError(() => of({ pushes: [] as MoniepointErpPush[] }))
       ))
     ).subscribe({
@@ -438,10 +478,12 @@ export class PaymentComponent implements OnInit, OnDestroy {
       amount,
       method: apiMethod,
       terminal_id: terminalId || undefined,
-    }).then(() => {
+    }).then(async (bill) => {
       this.isProcessing.set(false);
-      this.isSuccess.set(true);
       this.pushStatus.set('');
+      // The guest got there first: the poll below shows their payment.
+      if (await this.checks.alreadyPaidOnline(bill)) return;
+      this.isSuccess.set(true);
       this.startPaymentPolling(this.tabId());
       setTimeout(() => this.router.navigate(['/tabs/payment-success', this.tabId()], {
         state: {
@@ -449,10 +491,10 @@ export class PaymentComponent implements OnInit, OnDestroy {
           showConfetti: true,
         }
       }), 1000);
-    }).catch(() => {
+    }).catch((err) => {
       this.isProcessing.set(false);
       this.pushStatus.set('');
-      Swal.fire({ icon: 'error', title: 'Payment Failed', text: 'Could not process payment. Please try again.', background: '#1e293b', color: '#fff', confirmButtonColor: '#f97316' });
+      this.checks.explain(this.tabId(), err);
     });
   }
 
@@ -463,7 +505,7 @@ export class PaymentComponent implements OnInit, OnDestroy {
       return 'Processing...';
     }
     if (this.isSuccess()) return this.isAutoConfirmed() ? 'Payment Auto-Confirmed' : 'Payment Successful ✓';
-    return 'Confirm Payment';
+    return 'Payment completed';
   }
 
   goBack() {
@@ -501,10 +543,10 @@ export class PaymentComponent implements OnInit, OnDestroy {
   confirmCashAtCounter() {
     if (this.isProcessing() || (this.bill() as any)?.paidAt) return;
     this.isProcessing.set(true);
-    const url = `${environment.apiUrl}/api/v1/bills/tab/${this.tabId()}/confirm-cash`;
-    this.http.post<any>(url, {}).subscribe({
-      next: () => {
+    this.billsApi.confirmCash(this.tabId()).subscribe({
+      next: async (bill) => {
         this.isProcessing.set(false);
+        if (await this.checks.alreadyPaidOnline(bill)) return;
         this.isSuccess.set(true);
         this.isAutoConfirmed.set(true);
         setTimeout(() => this.router.navigate(['/tabs/payment-success', this.tabId()], {
@@ -513,8 +555,7 @@ export class PaymentComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isProcessing.set(false);
-        const msg = err?.error?.message || err?.message || 'Could not confirm the cash payment.';
-        Swal.fire({ icon: 'error', title: 'Confirmation Failed', text: msg, background: '#1e293b', color: '#fff', confirmButtonColor: '#f97316' });
+        this.checks.explain(this.tabId(), err);
       }
     });
   }

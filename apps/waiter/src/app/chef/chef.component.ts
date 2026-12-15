@@ -1,113 +1,210 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
 import {
-  OrdersApiService,
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
+import { Router } from '@angular/router';
+import { Subscription, catchError, forkJoin, interval, map, of } from 'rxjs';
+import {
   AuthService,
   BranchesApiService,
+  MenuApiService,
+  OrdersApiService,
   RealtimeSocketService,
 } from '@serveiq/shared/data-access';
-import { OrderGroup, OrderGroupItem, KitchenCrewMember, ChefHistoryEntry } from '@serveiq/shared/models';
-import { Socket } from 'socket.io-client';
-import Swal from 'sweetalert2';
-import { interval, Subscription } from 'rxjs';
+import {
+  ChefHistoryEntry,
+  KitchenCrewMember,
+  OrderGroup,
+  OrderGroupItem,
+} from '@serveiq/shared/models';
+import type { Socket } from 'socket.io-client';
+import { PhoneAlertsCardComponent } from '../phone-alerts/phone-alerts-card.component';
+import { MyScoreCardComponent } from '../my-score/my-score-card.component';
+import { KitchenSoundService } from './kitchen-sound.service';
 
-type KitchenTab = 'preparing' | 'ready' | 'history';
+export type Stage = 'new' | 'cooking' | 'ready';
+
+interface Ticket {
+  key: string;
+  group: OrderGroup;
+  items: OrderGroupItem[];
+}
+
+interface Place {
+  tabType?: string;
+  pickupMode?: string;
+  tableNumber?: string;
+  customerName?: string;
+  trackingCode?: string;
+}
+
+const UNDO_MS = 5000;
+const REMIND_MS = 60_000;
+const HURRY_SECONDS = 60;
+const MINUTES = [5, 10, 15, 20, 30, 60];
 
 @Component({
   selector: 'app-chef',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [NgTemplateOutlet, A11yModule, PhoneAlertsCardComponent, MyScoreCardComponent],
+  providers: [KitchenSoundService],
   templateUrl: './chef.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['./chef.component.scss']
+  styleUrls: ['./chef.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:pointerdown)': 'sound.unlock()',
+    '(document:keydown.escape)': 'closeSheets()',
+    '(document:visibilitychange)': 'onVisibility()',
+    '(window:pagehide)': 'flushDone()',
+  },
 })
 export class ChefComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private ordersApi = inject(OrdersApiService);
   private authService = inject(AuthService);
   private branchesApi = inject(BranchesApiService);
+  private menuApi = inject(MenuApiService);
   private socketSvc = inject(RealtimeSocketService);
+  readonly sound = inject(KitchenSoundService);
 
-  activeTab = signal<KitchenTab>('preparing');
+  readonly stages = [
+    { id: 'new', icon: 'notifications_active', label: 'New' },
+    { id: 'cooking', icon: 'skillet', label: 'Cooking' },
+    { id: 'ready', icon: 'check_circle', label: 'Ready' },
+  ] as const;
+
+  stage = signal<Stage>('new');
   preparingOrders = signal<OrderGroup[]>([]);
   readyOrders = signal<OrderGroup[]>([]);
-  historyOrders = signal<ChefHistoryEntry[]>([]);
-  isLoadingPreparing = signal(false);
-  isLoadingReady = signal(false);
-  isLoadingHistory = signal(false);
+  loaded = signal(false);
+  offline = signal(false);
   businessName = signal(localStorage.getItem('businessName') || 'ServeIQ');
   activeChef = signal(localStorage.getItem('userName') || '');
   activeChefId = signal('');
   kitchenCrew = signal<KitchenCrewMember[]>([]);
-  isKdsEnabled = signal(false);
+  /** null until the server has answered, so "off" is never claimed by mistake. */
+  isKdsEnabled = signal<boolean | null>(null);
   selectedStation = signal('All');
-  muted = signal(localStorage.getItem('kds_muted') === '1');
-  isProcessing = signal(false);
+
+  /** Dish photo by menu item id; '' when the dish has none. */
+  photos = signal<Record<string, string>>({});
+  /** Dishes with a request on the way. */
+  busy = signal<ReadonlySet<string>>(new Set());
+  /** Dishes marked done whose undo window is still open. */
+  finishing = signal<ReadonlySet<string>>(new Set());
+  picking = signal<OrderGroupItem[] | null>(null);
+  menuOpen = signal(false);
+  history = signal<ChefHistoryEntry[] | null>(null);
+  historyFailed = signal(false);
+  problem = signal('');
+
+  private now = signal(Date.now());
 
   stations = computed(() => {
-    const names = new Set<string>();
-    for (const order of this.preparingOrders()) {
-      names.add(order.departmentName?.trim() || 'Unassigned');
-    }
+    const names = new Set(this.preparingOrders().map(stationOf));
+    // Keep the chosen one on screen when it has no food, so it can be unset.
+    if (this.selectedStation() !== 'All') names.add(this.selectedStation());
     return [...names].sort();
   });
 
-  visibleOrders = computed(() => {
+  private stationOrders = computed(() => {
     const station = this.selectedStation();
-    if (station === 'All') return this.preparingOrders();
-    return this.preparingOrders().filter(
-      (o) => (o.departmentName?.trim() || 'Unassigned') === station,
-    );
+    return this.preparingOrders().filter((o) => station === 'All' || stationOf(o) === station);
   });
 
-  claimableCount = computed(() =>
-    this.preparingOrders().reduce(
-      (n, o) => n + o.items.filter((i) => this.canAccept(i)).length,
-      0,
-    ),
+  tickets = computed<Record<Stage, Ticket[]>>(() => {
+    const waiting = toTickets(this.stationOrders(), (i) => this.canStart(i));
+    const cooking = toTickets(this.stationOrders(), (i) => !this.canStart(i));
+    const oldest = (t: Ticket) => Math.min(...t.items.map((i) => time(i.createdAt)));
+    const soonest = (t: Ticket) => Math.min(...t.items.map((i) => time(i.timerEndsAt)));
+    return {
+      new: waiting.sort((a, b) => order(oldest(a), oldest(b))),
+      cooking: cooking.sort((a, b) => order(soonest(a), soonest(b))),
+      ready: toTickets(this.readyOrders(), () => true),
+    };
+  });
+
+  counts = computed<Record<Stage, number>>(() => {
+    const count = (stage: Stage) =>
+      this.tickets()[stage].reduce((n, t) => n + t.items.length, 0);
+    return { new: count('new'), cooking: count('cooking'), ready: count('ready') };
+  });
+
+  anyLate = computed(() =>
+    this.tickets().cooking.some((t) => t.items.some((i) => this.isHurry(i))),
   );
 
-  readyCount = computed(() =>
-    this.readyOrders().reduce((n, o) => n + o.items.length, 0),
-  );
+  /** The six clocks, with the time set for this dish swapped in when it has one. */
+  suggestedMinutes = computed(() => {
+    const seconds = Math.max(
+      0,
+      ...(this.picking() ?? []).map((i) => i.estimatedPreparationTimeSeconds ?? 0),
+    );
+    return seconds ? Math.min(120, Math.ceil(seconds / 60)) : 0;
+  });
+
+  minuteChoices = computed(() => {
+    const wanted = this.suggestedMinutes();
+    if (!wanted || MINUTES.includes(wanted)) return MINUTES;
+    const nearest = MINUTES.reduce((a, b) =>
+      Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a,
+    );
+    return MINUTES.map((m) => (m === nearest ? wanted : m)).sort((a, b) => a - b);
+  });
 
   private branchId = localStorage.getItem('branchId') || '';
-  private pollSub: Subscription | null = null;
-  private countdownInterval: ReturnType<typeof setInterval> | null = null;
+  private subs = new Subscription();
   private socket: Socket | null = null;
+  private destroyed = false;
   private handlers: Record<string, (payload?: any) => void> = {};
-  private audioCtx: AudioContext | null = null;
-  private lastBeep = 0;
-
-  constructor() {
-    try {
-      this.audioCtx = new (window.AudioContext ||
-        (window as any).webkitAudioContext)();
-    } catch {
-      this.audioCtx = null;
-    }
-  }
+  private known: Set<string> | null = null;
+  private hurried = new Set<string>();
+  private askedPhotos = new Set<string>();
+  private undoTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private problemTimer?: ReturnType<typeof setTimeout>;
+  private lastReminder = Date.now();
+  private lastHurry = 0;
+  private wakeLock: WakeLockSentinel | null = null;
 
   ngOnInit() {
     this.loadActiveChef();
     this.loadFeatureFlag();
     this.loadAll();
-    this.pollSub = interval(15000).subscribe(() => this.loadAll());
-    this.countdownInterval = setInterval(() => {
-      this.preparingOrders.update((orders) => [...orders]);
-    }, 1000);
+    this.subs.add(interval(15_000).subscribe(() => this.loadAll()));
+    this.subs.add(interval(1000).subscribe(() => this.tick()));
     this.connectRealtime();
+    this.keepScreenOn();
   }
 
   ngOnDestroy() {
-    this.pollSub?.unsubscribe();
-    if (this.countdownInterval) clearInterval(this.countdownInterval);
-    for (const ev of Object.keys(this.handlers)) {
-      this.socket?.off(ev, this.handlers[ev]);
-    }
+    this.destroyed = true;
+    this.wakeLock?.release().catch(() => undefined);
+    this.flushDone();
+    this.subs.unsubscribe();
+    clearTimeout(this.problemTimer);
+    for (const ev of Object.keys(this.handlers)) this.socket?.off(ev, this.handlers[ev]);
     this.socketSvc.disconnect();
+    this.sound.close();
   }
+
+  /** A sleeping screen cannot ring. Low battery may refuse this, which is fine. */
+  private async keepScreenOn() {
+    try {
+      const lock = await navigator.wakeLock?.request('screen');
+      if (this.destroyed) await lock?.release();
+      else this.wakeLock = lock ?? null;
+    } catch {
+      this.wakeLock = null;
+    }
+  }
+
+  // ===== Loading =====
 
   private loadActiveChef() {
     this.authService.getMe().subscribe({
@@ -123,285 +220,334 @@ export class ChefComponent implements OnInit, OnDestroy {
     if (!this.branchId) return;
     this.branchesApi.getFeatureFlags(this.branchId).subscribe({
       next: (flags) =>
-        this.isKdsEnabled.set(
-          !!(flags?.['kds_enabled'] || flags?.['kdsEnabled']),
-        ),
-      error: () => this.isKdsEnabled.set(false),
+        this.isKdsEnabled.set(!!(flags?.['kds_enabled'] || flags?.['kdsEnabled'])),
+      error: () => null,
     });
   }
 
   private async connectRealtime() {
-    const token = this.authService.getToken() ?? '';
-    this.socket = await this.socketSvc.connect(token);
-    if (this.branchId) {
-      this.socket.emit('subscribe:orders', { branchId: this.branchId });
-    }
-
-    this.handlers['order:created'] = () => {
-      this.beep();
-      this.loadPreparing();
+    const socket = await this.socketSvc.connect(this.authService.getToken() ?? '');
+    if (this.destroyed) return;
+    this.socket = socket;
+    const join = () => {
+      if (this.branchId) socket.emit('subscribe:orders', { branchId: this.branchId });
     };
-    this.handlers['order:updated'] = () => this.loadAll();
-    this.handlers['order:status'] = (payload: any) => {
-      if (payload?.status === 'assigned_to_department') this.beep();
-      this.loadAll();
+    join();
+    const refresh = () => this.loadAll();
+    this.handlers = {
+      // The server forgets the room when the network drops.
+      connect: () => {
+        join();
+        refresh();
+      },
+      'order:created': refresh,
+      'order:updated': refresh,
+      'order:status': refresh,
     };
-    for (const ev of Object.keys(this.handlers)) {
-      this.socket.on(ev, this.handlers[ev]);
-    }
+    for (const ev of Object.keys(this.handlers)) socket.on(ev, this.handlers[ev]);
   }
 
-  private loadAll() {
-    this.loadPreparing();
-    this.loadReady();
+  loadAll() {
+    this.ordersApi.getPreparing().subscribe({
+      next: (orders) => {
+        this.offline.set(false);
+        this.loaded.set(true);
+        this.preparingOrders.set(orders || []);
+        this.announceNew(orders || []);
+        this.loadPhotos(orders || []);
+      },
+      error: () => this.offline.set(true),
+    });
+    this.ordersApi.getReadyForPickup().subscribe({
+      next: (orders) => {
+        this.readyOrders.set(orders || []);
+        this.loadPhotos(orders || []);
+      },
+      error: () => this.offline.set(true),
+    });
     this.ordersApi.getKitchenCrew().subscribe({
       next: (crew) => this.kitchenCrew.set(crew || []),
       error: () => null,
     });
   }
 
-  loadPreparing() {
-    this.isLoadingPreparing.set(true);
-    this.ordersApi.getPreparing().subscribe({
-      next: (orders) => {
-        this.preparingOrders.set(orders || []);
-        this.isLoadingPreparing.set(false);
-      },
-      error: () => this.isLoadingPreparing.set(false),
-    });
+  private loadPhotos(orders: OrderGroup[]) {
+    for (const { menuItemId: id } of orders.flatMap((o) => o.items)) {
+      if (!id || this.askedPhotos.has(id)) continue;
+      this.askedPhotos.add(id);
+      this.menuApi.getMenuItem(id).subscribe({
+        next: (dish) => this.setPhoto(id, dish?.imageUrl || ''),
+        // Ask again on the next refresh.
+        error: () => this.askedPhotos.delete(id),
+      });
+    }
   }
 
-  loadReady() {
-    this.isLoadingReady.set(true);
-    this.ordersApi.getReadyForPickup().subscribe({
-      next: (orders) => {
-        this.readyOrders.set(orders || []);
-        this.isLoadingReady.set(false);
-      },
-      error: () => this.isLoadingReady.set(false),
-    });
+  setPhoto(id: string, url: string) {
+    this.photos.update((all) => ({ ...all, [id]: url }));
   }
 
-  switchTab(tab: KitchenTab) {
-    this.activeTab.set(tab);
-    if (tab === 'preparing') this.loadPreparing();
-    else if (tab === 'ready') this.loadReady();
-    else this.loadHistory();
+  // ===== Sound =====
+
+  private tick() {
+    this.now.set(Date.now());
+    const late = this.tickets()
+      .cooking.flatMap((t) => t.items)
+      .filter((i) => this.isHurry(i) && !this.finishing().has(i.id) && !this.hurried.has(i.id));
+    // Past its time, a dish keeps asking until someone taps Done.
+    const over = this.tickets().cooking.some((t) =>
+      t.items.some((i) => this.isOver(i) && !this.finishing().has(i.id)),
+    );
+    if (late.length || (over && Date.now() - this.lastHurry >= REMIND_MS)) {
+      late.forEach((i) => this.hurried.add(i.id));
+      this.lastHurry = Date.now();
+      this.sound.hurry();
+    }
+    if (this.counts().new && Date.now() - this.lastReminder >= REMIND_MS) {
+      this.lastReminder = Date.now();
+      this.sound.newOrder();
+    }
   }
 
-  loadHistory() {
-    this.isLoadingHistory.set(true);
-    this.ordersApi.getChefHistory({ per_page: 100 }).subscribe({
-      next: (items) => {
-        this.historyOrders.set(items || []);
-        this.isLoadingHistory.set(false);
-      },
-      error: () => this.isLoadingHistory.set(false),
-    });
+  private announceNew(orders: OrderGroup[]) {
+    const known = this.known;
+    this.known = new Set(orders.flatMap((o) => o.items.map((i) => i.id)));
+    if (!known) return;
+    const fresh = toTickets(orders, (i) => !known.has(i.id));
+    if (!fresh.length) return;
+    this.lastReminder = Date.now();
+    this.sound.newOrder();
+    fresh.forEach((t) => this.sound.say('New order. ' + this.describe(t)));
   }
 
-  formatDuration(seconds?: number): string {
-    if (!seconds || seconds < 0) return '—';
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return m ? `${m}m ${s.toString().padStart(2, '0')}s` : `${s}s`;
+  readAloud(ticket: Ticket) {
+    this.sound.say(this.describe(ticket), true);
   }
 
-  toggleMute() {
-    this.muted.set(!this.muted());
-    localStorage.setItem('kds_muted', this.muted() ? '1' : '0');
+  private describe({ group, items }: Ticket): string {
+    const dishes = items.map((i) =>
+      [`${i.quantity} ${i.menuItemName}`, ...this.extras(i), i.notes].filter(Boolean).join(', '),
+    );
+    return [`${this.placeWord(group)} ${this.placeName(group)}`, ...dishes].join('. ');
   }
 
-  setStation(station: string) {
-    this.selectedStation.set(station);
-  }
+  // ===== Actions =====
 
-  canAccept(item: OrderGroupItem): boolean {
+  canStart(item: OrderGroupItem): boolean {
     return item.orderStatus === 'assigned_to_department';
   }
 
-  canBump(item: OrderGroupItem): boolean {
-    return (
-      item.orderStatus === 'preparing' ||
-      item.orderStatus === 'assigned_to_department' ||
-      item.orderStatus === 'approved'
+  pickTime(items: OrderGroupItem[]) {
+    const free = items.filter((i) => this.canStart(i) && !this.busy().has(i.id));
+    if (free.length) this.picking.set(free);
+  }
+
+  start(minutes: number) {
+    const items = this.picking() ?? [];
+    this.picking.set(null);
+    if (!items.length) return;
+    this.setBusy(items, true);
+    forkJoin(
+      items.map((item) =>
+        this.ordersApi
+          .acceptOrder(item.id, { estimatedPreparationTimeSeconds: minutes * 60 })
+          .pipe(
+            map(() => true),
+            catchError(() => of(false)),
+          ),
+      ),
+    ).subscribe((results) => {
+      this.setBusy(items, false);
+      if (results.includes(false)) this.showProblem('Not started. Try again.');
+      this.loadAll();
+    });
+  }
+
+  /** Marks a dish done. Nothing is sent until the undo window closes. */
+  done(item: OrderGroupItem) {
+    if (this.undoTimers.has(item.id) || this.busy().has(item.id)) return;
+    this.undoTimers.set(
+      item.id,
+      setTimeout(() => this.sendDone(item.id), UNDO_MS),
     );
+    this.finishing.update((ids) => new Set(ids).add(item.id));
   }
 
-  statusLabel(item: OrderGroupItem): string {
-    switch (item.orderStatus) {
-      case 'assigned_to_department': return 'Dispatched';
-      case 'preparing': return 'Preparing';
-      case 'ready_for_pickup': return 'Ready';
-      case 'approved': return 'Approved';
-      default: return item.orderStatus?.replace(/_/g, ' ') || 'New';
+  undo(item: OrderGroupItem) {
+    clearTimeout(this.undoTimers.get(item.id));
+    this.clearFinishing(item.id);
+  }
+
+  onVisibility() {
+    if (document.visibilityState === 'hidden') {
+      this.flushDone();
+      return;
     }
-  }
-
-  openAcceptModal(items: OrderGroupItem[]) {
-    const claimable = items.filter((i) => this.canAccept(i));
-    if (!claimable.length || this.isProcessing()) return;
-
-    const html = `
-      <div style="text-align:left;">
-        <p style="font-size:13px;color:#bccbb9;margin:0 0 12px;">
-          Choose how long this will take to prepare. The timer starts when you confirm.
-        </p>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${[5, 10, 15, 25].map((t) => `<button type="button" class="chef-time-opt" data-time="${t}" style="flex:1;min-width:64px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#dce1fb;font-size:14px;font-weight:600;cursor:pointer;">${t} min</button>`).join('')}
-        </div>
-        <div style="margin-top:12px;display:flex;align-items:center;gap:8px;">
-          <label for="chef-custom-time" style="font-size:12px;color:#bccbb9;">Custom</label>
-          <input id="chef-custom-time" type="number" min="1" max="120" value="5" style="width:88px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#dce1fb;font-size:14px;">
-          <span style="font-size:12px;color:#bccbb9;">minutes (1–120)</span>
-        </div>
-      </div>`;
-
-    Swal.fire({
-      title: claimable.length > 1 ? `Claim ${claimable.length} items` : 'Start preparing',
-      html,
-      showCancelButton: true,
-      confirmButtonText: 'Start timer',
-      confirmButtonColor: '#22c55e',
-      cancelButtonText: 'Cancel',
-      background: '#0b1220',
-      color: '#dce1fb',
-      didOpen: () => {
-        const buttons = document.querySelectorAll('.chef-time-opt');
-        buttons.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            buttons.forEach((b) => ((b as HTMLElement).style.borderColor = 'rgba(255,255,255,0.12)'));
-            (btn as HTMLElement).style.borderColor = '#4be277';
-            const input = document.getElementById('chef-custom-time') as HTMLInputElement | null;
-            if (input) input.value = (btn as HTMLElement).dataset['time'] || '5';
-          });
-        });
-      },
-      preConfirm: () => {
-        const input = document.getElementById('chef-custom-time') as HTMLInputElement | null;
-        const minutes = Number(input?.value);
-        if (!Number.isFinite(minutes) || minutes < 1 || minutes > 120) {
-          Swal.showValidationMessage('Choose between 1 and 120 minutes');
-          return false;
-        }
-        return { seconds: Math.round(minutes * 60) };
-      },
-    }).then((result) => {
-      if (result.isConfirmed && result.value) {
-        this.acceptItems(claimable, result.value.seconds);
-      }
-    });
-  }
-
-  private acceptItems(items: OrderGroupItem[], seconds: number) {
-    this.isProcessing.set(true);
-    let completed = 0;
-    let failed = false;
-    for (const item of items) {
-      this.ordersApi.acceptOrder(item.id, {
-        estimatedPreparationTimeSeconds: seconds,
-      }).subscribe({
-        next: () => {
-          completed++;
-          this.finishAccept(completed, items.length, failed);
-        },
-        error: () => {
-          failed = true;
-          completed++;
-          this.finishAccept(completed, items.length, failed);
-        },
-      });
-    }
-  }
-
-  private finishAccept(completed: number, total: number, failed: boolean) {
-    if (completed < total) return;
-    this.isProcessing.set(false);
     this.loadAll();
-    if (failed) {
-      Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Some items could not be claimed', showConfirmButton: false, timer: 2500, background: '#0b1220', color: '#fca5a5' });
-    }
+    // The browser lets the screen sleep again each time the app is hidden.
+    this.keepScreenOn();
   }
 
-  bumpItem(item: OrderGroupItem) {
-    Swal.fire({
-      title: 'Mark as ready for pickup?',
-      text: `${item.quantity}x ${item.menuItemName}`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, ready',
-      confirmButtonColor: '#22c55e',
-      cancelButtonText: 'Cancel',
-      background: '#0b1220',
-      color: '#dce1fb',
-    }).then((result) => {
-      if (!result.isConfirmed) return;
-      this.ordersApi.bumpOrder(item.id).subscribe({
-        next: () => this.loadAll(),
-        error: () => Swal.fire({ icon: 'error', title: 'Could not mark ready', background: '#0b1220', color: '#fca5a5' }),
-      });
+  /** Leaving the screen must not lose a dish that was marked done. */
+  flushDone() {
+    for (const id of [...this.undoTimers.keys()]) this.sendDone(id);
+  }
+
+  private sendDone(id: string) {
+    clearTimeout(this.undoTimers.get(id));
+    this.undoTimers.delete(id);
+    this.setBusy([{ id }], true);
+    const settle = () => {
+      this.clearFinishing(id);
+      this.setBusy([{ id }], false);
+      if (!this.destroyed) this.loadAll();
+    };
+    this.ordersApi.bumpOrder(id).subscribe({
+      next: () => {
+        // Drop it now rather than flash the Done button until the reload lands.
+        this.preparingOrders.update((orders) =>
+          orders.map((o) => ({ ...o, items: o.items.filter((i) => i.id !== id) })),
+        );
+        settle();
+      },
+      error: (err) => {
+        // 400: it already left the kitchen, for example served by the waiter.
+        if (err?.statusCode !== 400) this.showProblem('Not sent. Try again.');
+        settle();
+      },
     });
   }
 
-  hasCountdown(item: OrderGroupItem): boolean {
-    if (!item.timerEndsAt) return false;
-    const status = (item.orderStatus || '').toLowerCase();
-    if (['delivered', 'completed', 'declined', 'cancelled'].includes(status)) return false;
-    return Number.isFinite(new Date(item.timerEndsAt).getTime());
+  private clearFinishing(id: string) {
+    this.undoTimers.delete(id);
+    this.finishing.update((ids) => without(ids, [id]));
   }
 
-  getRemainingSeconds(item: OrderGroupItem): number {
-    if (!item.timerEndsAt) return 0;
-    const end = new Date(item.timerEndsAt).getTime();
-    if (!Number.isFinite(end)) return 0;
-    return Math.max(0, Math.floor((end - Date.now()) / 1000));
+  private setBusy(items: { id: string }[], on: boolean) {
+    const ids = items.map((i) => i.id);
+    this.busy.update((now) => (on ? new Set([...now, ...ids]) : without(now, ids)));
   }
 
-  formatCountdown(item: OrderGroupItem): string {
-    const secs = this.getRemainingSeconds(item);
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  private showProblem(text: string) {
+    if (this.destroyed) return;
+    clearTimeout(this.problemTimer);
+    this.problem.set(text);
+    this.problemTimer = setTimeout(() => this.problem.set(''), 6000);
+  }
+
+  // ===== Menu sheet =====
+
+  closeSheets() {
+    this.picking.set(null);
+    this.menuOpen.set(false);
+  }
+
+  openMenu() {
+    this.menuOpen.set(true);
+    this.historyFailed.set(false);
+    this.ordersApi.getChefHistory({ per_page: 100 }).subscribe({
+      next: (items) => this.history.set(items || []),
+      error: () => this.historyFailed.set(true),
+    });
+  }
+
+  logout() {
+    this.flushDone();
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
+
+  // ===== Display =====
+
+  placeIcon(o: Place): string {
+    if (o.pickupMode === 'dispatch') return 'two_wheeler';
+    return isTable(o) ? 'table_restaurant' : 'shopping_bag';
+  }
+
+  placeWord(o: Place): string {
+    if (o.pickupMode === 'dispatch') return 'Delivery';
+    return isTable(o) ? 'Table' : 'Takeaway';
+  }
+
+  placeName(o: Place): string {
+    if (isTable(o)) return o.tableNumber || '';
+    return o.customerName || o.trackingCode?.slice(-4) || '';
+  }
+
+  extras(item: OrderGroupItem): string[] {
+    const list: { name?: string; qty?: number }[] = Array.isArray(item.modifiers)
+      ? item.modifiers
+      : [];
+    return list
+      .filter((m) => m?.name)
+      .map((m) => ((m.qty ?? 1) > 1 ? `${m.qty} ${m.name}` : `${m.name}`));
+  }
+
+  hasTimer(item: OrderGroupItem): boolean {
+    return Number.isFinite(time(item.timerEndsAt));
+  }
+
+  remaining(item: OrderGroupItem): number {
+    const end = time(item.timerEndsAt);
+    return Number.isFinite(end) ? Math.max(0, Math.ceil((end - this.now()) / 1000)) : 0;
+  }
+
+  /** How much of the cooking time is left, as a percentage for the ring. */
+  remainingPercent(item: OrderGroupItem): number {
+    if (this.isOver(item)) return 100;
+    const total = (time(item.timerEndsAt) - time(item.timerStartedAt)) / 1000;
+    if (!Number.isFinite(total) || total <= 0) return 100;
+    return Math.min(100, (this.remaining(item) / total) * 100);
+  }
+
+  isHurry(item: OrderGroupItem): boolean {
+    return this.hasTimer(item) && this.remaining(item) <= HURRY_SECONDS;
+  }
+
+  isOver(item: OrderGroupItem): boolean {
+    return this.hasTimer(item) && this.remaining(item) === 0;
+  }
+
+  /** Counts down, then up with a plus once the time has passed. */
+  clock(item: OrderGroupItem): string {
+    const over = this.isOver(item);
+    const seconds = over
+      ? Math.floor((this.now() - time(item.timerEndsAt)) / 1000)
+      : this.remaining(item);
+    return `${over ? '+' : ''}${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
 
   formatTime(iso?: string): string {
     if (!iso) return '';
     return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   }
+}
 
-  initials(name: string): string {
-    return (name || 'C')
-      .split(/\s+/)
-      .map((part) => part[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
-  }
+function stationOf(group: OrderGroup): string {
+  return group.departmentName?.trim() || 'Unassigned';
+}
 
-  logout() {
-    this.authService.logout();
-    this.router.navigate(['/login']);
-  }
+function isTable(o: Place): boolean {
+  // The server sends the word "Takeaway" as the table number when there is no table.
+  return o.tabType !== 'takeaway' && !!o.tableNumber && o.tableNumber !== 'Takeaway';
+}
 
-  private beep() {
-    if (this.muted() || !this.audioCtx) return;
-    const now = Date.now();
-    if (now - this.lastBeep < 2000) return;
-    this.lastBeep = now;
-    try {
-      if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
-      const osc = this.audioCtx.createOscillator();
-      const gain = this.audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.15, this.audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.6);
-      osc.connect(gain);
-      gain.connect(this.audioCtx.destination);
-      osc.start();
-      osc.stop(this.audioCtx.currentTime + 0.6);
-    } catch {
-      return;
-    }
-  }
+/** Missing dates sort last. */
+function time(iso?: string | null): number {
+  const ms = iso ? new Date(iso).getTime() : NaN;
+  return Number.isFinite(ms) ? ms : Infinity;
+}
+
+function order(a: number, b: number): number {
+  return a === b ? 0 : a - b;
+}
+
+function toTickets(orders: OrderGroup[], keep: (i: OrderGroupItem) => boolean): Ticket[] {
+  return orders
+    .map((group) => ({ key: group.tabId, group, items: group.items.filter(keep) }))
+    .filter((t) => t.items.length);
+}
+
+function without(ids: ReadonlySet<string>, gone: string[]): ReadonlySet<string> {
+  return new Set([...ids].filter((id) => !gone.includes(id)));
 }

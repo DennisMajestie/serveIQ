@@ -1,7 +1,12 @@
 import { Injectable, signal, computed } from '@angular/core';
+import { joinSameLines, newLineId, platesAvailable, setLineNotes, setRequestPlates } from '@serveiq/shared/models';
+import { randomId } from '../shared/guest';
 
 export interface CartItem {
+  /** One dish can sit on several lines, each with its own request. */
+  lineId: string;
   menuItemId: string;
+  category?: string;
   name: string;
   priceKobo: number;
   quantity: number;
@@ -19,7 +24,11 @@ const STORAGE_KEYS = {
   deliveryDetails: 'serveiq_delivery_details',
   deliveryFeeKobo: 'serveiq_delivery_fee_kobo',
   deliveryEnabled: 'serveiq_delivery_enabled',
+  orderAttempt: 'serveiq_order_attempt',
 };
+
+/** The backend refuses more than this of one dish in a single order. */
+export const MAX_ITEM_QUANTITY = 50;
 
 export type OrderType = 'dine_in' | 'takeaway';
 
@@ -52,6 +61,8 @@ const CURRENCY_METADATA: Record<string, CurrencyInfo> = {
 };
 
 const DEFAULT_CURRENCY_INFO = CURRENCY_METADATA['NGN'];
+
+const dishKey = (line: { menuItemId: string }) => line.menuItemId;
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
@@ -90,40 +101,92 @@ export class CartService {
 
   readonly hasTable = computed(() => !!this.tableId());
 
-  addItem(menuItemId: string, name: string, priceKobo: number, notes?: string) {
+  addItem(menuItemId: string, name: string, priceKobo: number, category?: string) {
     const current = this.items();
-    const existing = current.find(i => i.menuItemId === menuItemId && i.notes === notes);
+    // A new plate never inherits another plate's request.
+    const existing = current.find(i => i.menuItemId === menuItemId && !i.notes);
     if (existing) {
-      existing.quantity += 1;
+      existing.quantity = Math.min(MAX_ITEM_QUANTITY, existing.quantity + 1);
       this.items.set([...current]);
     } else {
-      this.items.set([...current, { menuItemId, name, priceKobo, quantity: 1, notes }]);
+      this.items.set([...current, { lineId: newLineId(), menuItemId, name, priceKobo, quantity: 1, category }]);
     }
     this.saveCart();
   }
 
-  removeItem(menuItemId: string) {
-    this.items.set(this.items().filter(i => i.menuItemId !== menuItemId));
+  removeItem(lineId: string) {
+    this.items.set(this.items().filter(i => i.lineId !== lineId));
     this.saveCart();
   }
 
-  updateQuantity(menuItemId: string, quantity: number) {
+  updateQuantity(lineId: string, quantity: number) {
     if (quantity <= 0) {
-      this.removeItem(menuItemId);
+      this.removeItem(lineId);
       return;
     }
     const current = this.items();
-    const item = current.find(i => i.menuItemId === menuItemId);
+    const item = current.find(i => i.lineId === lineId);
     if (item) {
-      item.quantity = quantity;
+      item.quantity = Math.min(MAX_ITEM_QUANTITY, quantity);
       this.items.set([...current]);
       this.saveCart();
     }
   }
 
+  setNotes(lineId: string, notes: string) {
+    this.setLines(setLineNotes(this.lines(), lineId, notes));
+  }
+
+  /** How many plates of this dish a request could cover. */
+  maxPlates(lineId: string): number {
+    const lines = this.lines();
+    const line = lines.find(l => l.lineId === lineId);
+    return line ? Math.min(MAX_ITEM_QUANTITY, platesAvailable(lines, line, dishKey)) : 1;
+  }
+
+  setPlates(lineId: string, plates: number) {
+    this.setLines(setRequestPlates(this.lines(), lineId, plates, dishKey));
+  }
+
+  tidyLines() {
+    this.setLines(joinSameLines(this.lines(), dishKey, MAX_ITEM_QUANTITY));
+  }
+
+  private lines() {
+    return this.items().map(({ quantity, ...item }) => ({ ...item, qty: quantity }));
+  }
+
+  private setLines(lines: ReturnType<CartService['lines']>) {
+    this.items.set(lines.map(({ qty, ...item }) => ({ ...item, quantity: qty })));
+    this.saveCart();
+  }
+
   clearCart() {
     this.items.set([]);
     this.saveCart();
+    sessionStorage.removeItem(STORAGE_KEYS.orderAttempt);
+  }
+
+  /**
+   * Key for one checkout. Sending the same cart to the same order again (a
+   * retry after a dropped connection, even after a reload) reuses the key, so
+   * the backend can tell it is not a second order. Changing the cart, or
+   * ordering successfully, starts a new one.
+   */
+  orderAttemptKey(): string {
+    const cart = JSON.stringify([
+      this.tabId(),
+      this.items().map(i => [i.menuItemId, i.priceKobo, i.quantity, i.notes ?? '']),
+    ]);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.orderAttempt) ?? 'null');
+      if (saved?.cart === cart && saved.key) return saved.key;
+    } catch {
+      // Unreadable: start a new attempt below.
+    }
+    const key = randomId();
+    sessionStorage.setItem(STORAGE_KEYS.orderAttempt, JSON.stringify({ cart, key }));
+    return key;
   }
 
   setSession(tabId: string, trackingCode: string, branchId: string) {
@@ -194,7 +257,12 @@ export class CartService {
 
   formatKobo(kobo: number): string {
     const info = this.currencyInfo();
-    return `${info.symbol}${(kobo / 100).toLocaleString(info.locale)}`;
+    // Whole amounts stay short; anything else shows both decimals (577.50).
+    const digits = kobo % 100 === 0 ? 0 : info.decimals;
+    return `${info.symbol}${(kobo / 100).toLocaleString(info.locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })}`;
   }
 
   formatPlain(amount: number): string {
@@ -242,7 +310,8 @@ export class CartService {
   private loadCart(): CartItem[] {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEYS.cartItems);
-      return raw ? JSON.parse(raw) : [];
+      const items: CartItem[] = raw ? JSON.parse(raw) : [];
+      return items.map(i => ({ ...i, lineId: i.lineId ?? newLineId() }));
     } catch {
       return [];
     }

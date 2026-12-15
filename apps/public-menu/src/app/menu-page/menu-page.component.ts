@@ -6,6 +6,7 @@ import { PublicMenuApiService, PublicMenuData, PublicMenuItem } from '@serveiq/s
 import { normalizeCategory, groupCategoryNames } from '@serveiq/shared/models';
 import { CartService, OrderType, PickupMode } from '../services/cart.service';
 import { CallWaiterComponent } from '../call-waiter/call-waiter.component';
+import { parseTrackingCode, TRACKING_CODE_HINT } from '../shared/guest';
 import { finalize } from 'rxjs';
 
 const CATEGORY_DESCRIPTIONS: Record<string, string> = {
@@ -38,12 +39,17 @@ export class MenuPageComponent implements OnInit {
   showSearch = signal(false);
   showTypeChooser = signal(false);
   showPickupStep = signal(false);
-  readOnly = signal(false);
+  /** Only `false` means closed. A restaurant without hours counts as open. */
+  isClosed = computed(() => this.data()?.isOpen === false);
+
+  /**
+   * Dine-in is waiter-served, so only takeaway adds to the cart, and only while
+   * the restaurant is taking orders.
+   */
+  readOnly = computed(() => this.cartService.orderType() !== 'takeaway' || this.isClosed());
 
   trackingCode = '';
   trackingError = signal('');
-
-  private readonly TRACKING_CODE_REGEX = /^(?:SVQ-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{3}|[A-HJ-NP-Z2-9]{5})$/i;
 
   filteredItems = computed(() => {
     const items = this.data()?.items ?? [];
@@ -73,14 +79,16 @@ export class MenuPageComponent implements OnInit {
     return `${max || min} min`;
   });
 
-  closingTimeLabel = computed(() => {
-    const value = this.data()?.closingTime;
+  openingTimeLabel = computed(() => this.clockLabel(this.data()?.openingTime));
+  closingTimeLabel = computed(() => this.clockLabel(this.data()?.closingTime));
+
+  private clockLabel(value?: string | null): string {
     if (!value) return '';
     const [hour, minute] = value.split(':').map(Number);
     if (!Number.isFinite(hour) || !Number.isFinite(minute)) return value;
     const suffix = hour >= 12 ? 'pm' : 'am';
     return `${hour % 12 || 12}:${String(minute).padStart(2, '0')}${suffix}`;
-  });
+  }
 
   menuGroups = computed(() => {
     const groups = new Map<string, PublicMenuItem[]>();
@@ -93,7 +101,7 @@ export class MenuPageComponent implements OnInit {
     return [...groups.entries()].map(([category, items]) => ({
       category,
       description:
-        CATEGORY_DESCRIPTIONS[category.toLowerCase()] ?? `${items.length} dishes`,
+        CATEGORY_DESCRIPTIONS[category.toLowerCase()] ?? `${items.length} ${items.length === 1 ? 'item' : 'items'}`,
       items,
     }));
   });
@@ -115,8 +123,15 @@ export class MenuPageComponent implements OnInit {
 
     // Ask for Dine In / Takeaway before showing the menu.
     this.maybeShowTypeChooser();
-    this.updateReadOnly();
 
+    this.loadMenu();
+  }
+
+  loadMenu() {
+    const branchId = this.cartService.branchId();
+    if (!branchId) return;
+    this.error.set(false);
+    this.loading.set(true);
     this.menuApi.getMenu(branchId).pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (menu) => {
         this.data.set(menu);
@@ -138,15 +153,15 @@ export class MenuPageComponent implements OnInit {
   }
 
   submitTracking() {
-    const code = this.trackingCode.trim();
-    if (!code) return;
-    if (!this.TRACKING_CODE_REGEX.test(code)) {
-      this.trackingError.set('Invalid code. Enter 5 characters (e.g. A7KM3) or an SVQ code.');
+    if (!this.trackingCode.trim()) return;
+    const code = parseTrackingCode(this.trackingCode);
+    if (!code) {
+      this.trackingError.set(TRACKING_CODE_HINT);
       return;
     }
     this.trackingError.set('');
     const branchId = this.cartService.branchId();
-    this.router.navigate(['/public/track', code.toUpperCase()], {
+    this.router.navigate(['/public/track', code], {
       queryParams: branchId ? { branch_id: branchId } : {},
     });
   }
@@ -181,13 +196,11 @@ export class MenuPageComponent implements OnInit {
     }
     this.showPickupStep.set(false);
     this.showTypeChooser.set(false);
-    this.updateReadOnly();
   }
 
   continueWithoutType() {
     this.showPickupStep.set(false);
     this.showTypeChooser.set(false);
-    this.updateReadOnly();
   }
 
   goToReserve() {
@@ -195,13 +208,6 @@ export class MenuPageComponent implements OnInit {
     this.showTypeChooser.set(false);
     const branchId = this.cartService.branchId();
     this.router.navigate(['/public/menu', branchId, 'reserve']);
-  }
-
-  private updateReadOnly() {
-    // Dine-in is waiter-served — only takeaway self-service adds items to the
-    // cart. Dine-in customers view the menu read-only and the waiter takes the
-    // order. A scanned table QR does not enable self-ordering for dine-in.
-    this.readOnly.set(this.cartService.orderType() !== 'takeaway');
   }
 
   goBack() {
@@ -226,8 +232,8 @@ export class MenuPageComponent implements OnInit {
     if (menu.brandAccentColor) root.style.setProperty('--accent', menu.brandAccentColor);
   }
 
-  addToCart(item: { id: string; name: string; priceKobo: number }) {
-    this.cartService.addItem(item.id, item.name, item.priceKobo);
+  addToCart(item: { id: string; name: string; priceKobo: number; category?: string }) {
+    this.cartService.addItem(item.id, item.name, item.priceKobo, item.category);
     this.addedItemId.set(item.id);
     setTimeout(() => this.addedItemId.set(null), 800);
   }

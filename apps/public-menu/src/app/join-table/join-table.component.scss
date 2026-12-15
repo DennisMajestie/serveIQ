@@ -1,0 +1,92 @@
+.join {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+  }
+
+  p {
+    margin: 0 0 8px;
+    line-height: 1.5;
+    font-size: 0.92rem;
+  }
+}
+
+.earned {
+  border-color: var(--primary);
+}
+
+form {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.join-actions {
+  display: flex;
+  gap: 10px;
+  margin: 4px 0;
+
+  button {
+    min-height: 44px;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.join-yes {
+  flex: 1;
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.join-no {
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.join .join-error {
+  font-weight: 600;
+}
+
+.join .join-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+
+  a {
+    color: inherit;
+  }
+}

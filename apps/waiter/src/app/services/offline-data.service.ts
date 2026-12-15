@@ -172,6 +172,7 @@ export class OfflineDataService {
           menu_item_id: item.menu_item_id,
           menu_item_name: item.name,
           quantity: item.quantity,
+          notes: item.notes,
           unit_price_kobo: unitPriceKobo,
           subtotal_kobo: (item.quantity * unitPriceKobo) + modifierTotal,
           order_status: orderStatus,

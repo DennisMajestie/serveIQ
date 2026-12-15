@@ -6,11 +6,14 @@ import { CartService } from '../services/cart.service';
 import { CustomerApiService } from '../services/customer-api.service';
 import { CallWaiterComponent } from '../call-waiter/call-waiter.component';
 import { showApiErrorToast } from '@serveiq/shared/data-access';
+import { requestChoices } from '@serveiq/shared/models';
+import { SpecialRequestComponent } from '@serveiq/shared/ui';
+import { friendlyError, httpStatus } from '../shared/guest';
 
 @Component({
   selector: 'app-cart-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent, SpecialRequestComponent],
   templateUrl: './cart-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cart-page.component.scss'],
@@ -19,6 +22,8 @@ export class CartPageComponent {
   cartService = inject(CartService);
   private api = inject(CustomerApiService);
   private router = inject(Router);
+
+  protected readonly requestChoices = requestChoices;
 
   placing = false;
   placed = false;
@@ -114,13 +119,6 @@ export class CartPageComponent {
     this.finishType('takeaway', mode);
   }
 
-  goToReserve() {
-    this.showTypeModal.set(false);
-    this.showPickupModal.set(false);
-    const branchId = this.cartService.branchId();
-    this.router.navigate(['/public/menu', branchId, 'reserve']);
-  }
-
   private finishType(type: 'dine_in' | 'takeaway', pickup: 'self' | 'dispatch' | null) {
     this.showPickupModal.set(false);
     this.showTypeModal.set(false);
@@ -181,7 +179,10 @@ export class CartPageComponent {
         quantity: i.quantity,
         notes: i.notes || undefined,
       }));
-      const meta: any = { branch_id: branchId };
+      const meta: any = {
+        branch_id: branchId,
+        client_order_key: this.cartService.orderAttemptKey(),
+      };
       if (this.customerName) meta.customer_name = this.customerName;
       if (this.partySize) meta.party_size = this.partySize;
       if (effectiveType === 'takeaway') {
@@ -204,7 +205,7 @@ export class CartPageComponent {
           this.router.navigate(['/public/status']);
         },
         error: (err) => {
-          showApiErrorToast(err, 'Failed to place order');
+          showApiErrorToast(friendlyError(err), 'Your order was not placed. Please try again.');
           this.placing = false;
         },
       });
@@ -223,9 +224,17 @@ export class CartPageComponent {
             this.openFreshTab(effectiveType, branchId, doPlaceOrders);
           }
         },
-        error: () => {
-          this.cartService.clearTabSession();
-          this.openFreshTab(effectiveType, branchId, doPlaceOrders);
+        error: (err) => {
+          // Only start over when the server says this order is gone. On a bad
+          // connection the last attempt may have arrived, and a fresh order
+          // would send the food twice.
+          if ([400, 403, 404].includes(httpStatus(err))) {
+            this.cartService.clearTabSession();
+            this.openFreshTab(effectiveType, branchId, doPlaceOrders);
+            return;
+          }
+          showApiErrorToast(friendlyError(err), 'Your order was not placed. Please try again.');
+          this.placing = false;
         },
       });
     } else {
@@ -254,12 +263,7 @@ export class CartPageComponent {
         doPlaceOrders(tab.id, tab.trackingCode);
       },
       error: (err) => {
-        const msg = err?.serverMessage || err?.message || '';
-        if (msg.toLowerCase().includes('no counter') || msg.toLowerCase().includes('no virtual') || msg.toLowerCase().includes('takeaway')) {
-          showApiErrorToast(err, 'This branch has no counter set up for takeaway. Please ask staff for help.');
-        } else {
-          showApiErrorToast(err, 'Failed to open tab');
-        }
+        showApiErrorToast(friendlyError(err), 'Your order was not placed. Please try again.');
         this.placing = false;
       },
     });

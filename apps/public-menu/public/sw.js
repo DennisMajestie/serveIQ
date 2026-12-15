@@ -1,8 +1,10 @@
-const CACHE_NAME = 'menu-cache-v2';
+const CACHE_NAME = 'menu-cache-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
 ];
+
+const PUBLIC_API = /^\/api\/v1\/public\/(menu|ads)\/[^/]+$/;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -48,9 +50,11 @@ self.addEventListener('fetch', (event) => {
   // Bypass dev-server / tooling virtual modules (Angular HMR, Vite internals).
   if (url.pathname.startsWith('/@') || url.pathname.includes('node_modules/.vite')) return;
 
-  // API requests — network-first, cache fallback (GET only)
+  // API requests go straight to the network. Orders, tabs and payments belong to
+  // one guest and change by the minute, so they are never stored on the phone.
+  // Only the menu itself is kept, so it still opens on a bad connection.
   if (url.pathname.startsWith('/api/')) {
-    if (request.method === 'GET') {
+    if (request.method === 'GET' && PUBLIC_API.test(url.pathname)) {
       event.respondWith(networkFirstWithCache(request, CACHE_NAME));
     }
     return;
@@ -59,14 +63,14 @@ self.addEventListener('fetch', (event) => {
   // App navigation — network-first so new deployments are picked up
   // instead of serving a stale cached index.html forever.
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirstWithCache(request, CACHE_NAME, '/'));
+    event.respondWith(networkFirstNavigation(request));
     return;
   }
 
   // Static assets — cache-first (hashed filenames make staleness safe)
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (request.method !== 'GET') return response;
+      if (request.method !== 'GET' || !response.ok) return response;
       const clone = response.clone();
       caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
       return response;
@@ -74,7 +78,22 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-async function networkFirstWithCache(request, cacheName, fallbackUrl) {
+// Every address loads the same page. It is stored once under '/', so addresses
+// containing tracking codes do not pile up on the phone.
+async function networkFirstNavigation(request) {
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(CACHE_NAME);
+      cache.put('/', response.clone());
+    }
+    return response;
+  } catch {
+    return (await caches.match('/')) || Response.error();
+  }
+}
+
+async function networkFirstWithCache(request, cacheName) {
   try {
     const response = await fetch(request);
     if (response.ok) {
@@ -86,10 +105,6 @@ async function networkFirstWithCache(request, cacheName, fallbackUrl) {
   } catch {
     const cached = await caches.match(request);
     if (cached) return cached;
-    if (fallbackUrl) {
-      const fallback = await caches.match(fallbackUrl);
-      if (fallback) return fallback;
-    }
     return new Response(JSON.stringify({ offline: true, message: 'You are offline.' }), {
       status: 503,
       headers: { 'Content-Type': 'application/json' },

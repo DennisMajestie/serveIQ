@@ -22,7 +22,11 @@ export interface PublicMenuData {
   logoUrl?: string;
   coverImageUrl?: string | null;
   isOpen?: boolean;
-  closingTime?: string;
+  /** Null when the restaurant has not set its hours. */
+  openingTime?: string | null;
+  /** Whether guests can book a table online. */
+  reservationsEnabled?: boolean;
+  closingTime?: string | null;
   location?: string | null;
   prepTimeMinMinutes?: number;
   prepTimeMaxMinutes?: number;
