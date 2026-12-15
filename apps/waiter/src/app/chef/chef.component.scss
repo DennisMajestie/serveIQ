@@ -446,10 +446,14 @@ span.photo { display: grid; place-items: center; font-size: 44px; color: var(--s
   .stage, .stage.on { background: var(--c); color: var(--ink); }
 }
 
+.timer.over { animation: blink 1s ease-in-out infinite; }
+
+@keyframes blink { 50% { opacity: 0.45; } }
 @keyframes pulse { 50% { background: var(--c); color: var(--ink); } }
 @keyframes drain { to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
   .stage.wait:not(.on) { animation: none; background: rgba(255, 255, 255, 0.1); }
+  .timer.over { animation: none; }
   button:active { transform: none; }
 }

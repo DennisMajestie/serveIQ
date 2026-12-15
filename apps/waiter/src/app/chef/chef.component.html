@@ -108,7 +108,7 @@
                       <span>{{ item.menuItemName }}</span>
                     </p>
                     @if (s.id === 'cooking' && hasTimer(item)) {
-                      <span class="timer" role="timer" [style.--left]="remainingPercent(item) + '%'">
+                      <span class="timer" [class.over]="isOver(item)" role="timer" [style.--left]="remainingPercent(item) + '%'">
                         <span>{{ clock(item) }}</span>
                       </span>
                     }

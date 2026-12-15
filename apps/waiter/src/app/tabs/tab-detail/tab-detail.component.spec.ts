@@ -142,6 +142,19 @@ describe('TabDetailComponent', () => {
     expect(component.orderStatus()).toBe('DELIVERED');
   });
 
+  it('offers to serve food only once its cooking time is over', () => {
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+    const late = { id: 'late', orderStatus: 'preparing', timerEndsAt: at(-1000) };
+    component.activeOrder.set({
+      items: [
+        late,
+        { id: 'cooking', orderStatus: 'preparing', timerEndsAt: at(60_000) },
+        { id: 'waiting', orderStatus: 'assigned_to_department' },
+      ],
+    } as any);
+    expect(component.overdueItems()).toEqual([late]);
+  });
+
   it('provides a per-item countdown for non-terminal timed items', () => {
     const future = new Date(Date.now() + 120000).toISOString();
     expect(component.hasItemCountdown({ orderStatus: 'OUT_FOR_DELIVERY', timerEndsAt: future })).toBe(true);

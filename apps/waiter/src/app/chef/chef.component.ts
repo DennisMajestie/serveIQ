@@ -168,6 +168,7 @@ export class ChefComponent implements OnInit, OnDestroy {
   private undoTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private problemTimer?: ReturnType<typeof setTimeout>;
   private lastReminder = Date.now();
+  private lastHurry = 0;
   private wakeLock: WakeLockSentinel | null = null;
 
   ngOnInit() {
@@ -292,8 +293,13 @@ export class ChefComponent implements OnInit, OnDestroy {
     const late = this.tickets()
       .cooking.flatMap((t) => t.items)
       .filter((i) => this.isHurry(i) && !this.finishing().has(i.id) && !this.hurried.has(i.id));
-    if (late.length) {
+    // Past its time, a dish keeps asking until someone taps Done.
+    const over = this.tickets().cooking.some((t) =>
+      t.items.some((i) => this.isOver(i) && !this.finishing().has(i.id)),
+    );
+    if (late.length || (over && Date.now() - this.lastHurry >= REMIND_MS)) {
       late.forEach((i) => this.hurried.add(i.id));
+      this.lastHurry = Date.now();
       this.sound.hurry();
     }
     if (this.counts().new && Date.now() - this.lastReminder >= REMIND_MS) {
@@ -404,7 +410,7 @@ export class ChefComponent implements OnInit, OnDestroy {
         settle();
       },
       error: (err) => {
-        // 400: the timer ran out first and the server already made it ready.
+        // 400: it already left the kitchen, for example served by the waiter.
         if (err?.statusCode !== 400) this.showProblem('Not sent. Try again.');
         settle();
       },
@@ -487,6 +493,7 @@ export class ChefComponent implements OnInit, OnDestroy {
 
   /** How much of the cooking time is left, as a percentage for the ring. */
   remainingPercent(item: OrderGroupItem): number {
+    if (this.isOver(item)) return 100;
     const total = (time(item.timerEndsAt) - time(item.timerStartedAt)) / 1000;
     if (!Number.isFinite(total) || total <= 0) return 100;
     return Math.min(100, (this.remaining(item) / total) * 100);
@@ -496,9 +503,17 @@ export class ChefComponent implements OnInit, OnDestroy {
     return this.hasTimer(item) && this.remaining(item) <= HURRY_SECONDS;
   }
 
+  isOver(item: OrderGroupItem): boolean {
+    return this.hasTimer(item) && this.remaining(item) === 0;
+  }
+
+  /** Counts down, then up with a plus once the time has passed. */
   clock(item: OrderGroupItem): string {
-    const left = this.remaining(item);
-    return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    const over = this.isOver(item);
+    const seconds = over
+      ? Math.floor((this.now() - time(item.timerEndsAt)) / 1000)
+      : this.remaining(item);
+    return `${over ? '+' : ''}${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
 
   formatTime(iso?: string): string {

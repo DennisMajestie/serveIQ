@@ -191,7 +191,7 @@ describe('Chef screen', () => {
     expect(api.bumpOrder).toHaveBeenCalledWith('a');
   });
 
-  it('stays quiet when the timer made the dish ready first, but reports a lost network', () => {
+  it('stays quiet when the dish already left the kitchen, but reports a lost network', () => {
     api.bumpOrder.mockReturnValue(throwError(() => ({ statusCode: 400 })));
     open([group([cooking()])]);
     tap('.go', lane('cooking'));
@@ -237,6 +237,17 @@ describe('Chef screen', () => {
     wait(8000);
     expect(sound.hurry).toHaveBeenCalledTimes(1);
     expect(el.querySelector('.stage.cooking')!.classList).toContain('late');
+  });
+
+  it('counts up and keeps ringing after the time is over, until Done', () => {
+    open([group([cooking({ timerEndsAt: new Date(Date.now() + 5000).toISOString() })])]);
+    wait(1000);
+    expect(sound.hurry).toHaveBeenCalledTimes(1);
+    wait(9000);
+    expect(lane('cooking').querySelector('.timer.over')!.textContent).toContain('+0:05');
+    expect(lane('cooking').textContent).toContain('Done');
+    wait(60_000);
+    expect(sound.hurry).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the food on screen and shows a warning when the network drops', () => {

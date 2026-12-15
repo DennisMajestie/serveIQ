@@ -144,6 +144,17 @@ export class TabDetailComponent implements OnInit, OnDestroy {
     return this.orderStatus() === 'OUT_FOR_DELIVERY';
   });
 
+  /** Still "cooking" after its time: the cook most likely forgot to tap Done. */
+  overdueItems(): any[] {
+    return (this.activeOrder()?.items ?? []).filter(
+      (item: any) =>
+        !item._actionDone &&
+        this.getOrderStatus(item) === 'PREPARING' &&
+        this.hasItemCountdown(item) &&
+        this.itemRemainingSeconds(item) === 0,
+    );
+  }
+
   copiedId = signal<string | null>(null);
 
   copyToClipboard(value: string) {
@@ -153,11 +164,12 @@ export class TabDetailComponent implements OnInit, OnDestroy {
     setTimeout(() => { this.copiedId.set(null); }, 2000);
   }
 
-  markDelivered() {
-    const items = (this.activeOrder()?.items ?? []).filter((item: any) =>
+  markDelivered(
+    items: any[] = (this.activeOrder()?.items ?? []).filter((item: any) =>
       !(item as any)._actionDone &&
       ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(this.getOrderStatus(item)),
-    );
+    ),
+  ) {
     if (items.length === 0) {
       Swal.fire({ icon: 'info', title: 'Nothing to deliver', text: 'No items are ready for delivery.', background: '#0b1220', color: '#fca5a5' });
       return;
