@@ -203,6 +203,13 @@ export const API_CONFIG = {
       read: '/api/v1/notifications/:id/read',
       readAll: '/api/v1/notifications/read-all',
     },
+    // Alerts on staff phones while the app is closed
+    push: {
+      key: '/api/v1/push/key',
+      subscribe: '/api/v1/push/subscribe',
+      unsubscribe: '/api/v1/push/unsubscribe',
+      test: '/api/v1/push/test',
+    },
 
     // Menu extras
     menuImport: '/api/v1/menu/import',
