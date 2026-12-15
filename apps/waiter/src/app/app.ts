@@ -7,11 +7,12 @@ import { OfflineSyncEngine, OfflineCacheService, ENVIRONMENT_CONFIG } from '@ser
 import { revealIconsWhenFontReady } from '@serveiq/shared/models';
 import { firstValueFrom } from 'rxjs';
 import { WaiterCallAlertComponent } from './waiter-calls/waiter-call-alert.component';
+import { PaymentAlertComponent } from './payments/payment-alert.component';
 import { WaiterCallAlertService } from './waiter-calls/waiter-call-alert.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterModule, OfflineBannerComponent, WaiterCallAlertComponent],
+  imports: [CommonModule, RouterModule, OfflineBannerComponent, WaiterCallAlertComponent, PaymentAlertComponent],
   selector: 'app-root',
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.Eager,

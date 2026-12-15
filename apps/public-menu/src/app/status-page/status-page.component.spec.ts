@@ -29,8 +29,20 @@ const tab = (status: string, ...orderStatuses: string[]) => ({
   })),
 });
 
+const bill = (over: object) => ({
+  amountKobo: 100000,
+  currency: 'NGN',
+  paid: false,
+  ready: true,
+  requested: null,
+  methods: { online: [], card: true, cash: true },
+  live: null,
+  myLast: null,
+  ...over,
+});
+
 describe('StatusPageComponent', () => {
-  const api = { getTabStatus: vi.fn(), getPaymentStatus: vi.fn() };
+  const api = { getTabStatus: vi.fn(), getCheckout: vi.fn() };
 
   const open = () => {
     const fixture = TestBed.createComponent(StatusPageComponent);
@@ -45,7 +57,7 @@ describe('StatusPageComponent', () => {
     sessionStorage.setItem('serveiq_tab_id', CODE);
     sessionStorage.setItem('serveiq_tracking_code', CODE);
     api.getTabStatus.mockReset();
-    api.getPaymentStatus.mockReset().mockReturnValue(NEVER);
+    api.getCheckout.mockReset().mockReturnValue(NEVER);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -104,10 +116,19 @@ describe('StatusPageComponent', () => {
 
   it('remembers a cash request after a reload', () => {
     api.getTabStatus.mockReturnValue(of(tab('open', 'delivered')));
-    api.getPaymentStatus.mockReturnValue(of({ paymentStatus: 'pending_cash' }));
+    api.getCheckout.mockReturnValue(of(bill({ requested: 'cash' })));
     const fixture = open();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Staff know you want to pay cash');
+    expect(fixture.nativeElement.textContent).toContain('Staff know you want to pay by cash');
+  });
+
+  it('says the money arrived while takeaway is still being made', () => {
+    api.getTabStatus.mockReturnValue(of(tab('open', 'pending_payment_approval')));
+    api.getCheckout.mockReturnValue(of(bill({ paid: true })));
+    const fixture = open();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('There is nothing more to pay');
+    expect(fixture.nativeElement.querySelector('app-pay-bill')).toBeNull();
   });
 
   it('asks for no money when the restaurant turned down everything', () => {
@@ -115,6 +136,6 @@ describe('StatusPageComponent', () => {
     const fixture = open();
     fixture.detectChanges();
     expect(fixture.componentInstance.step()).toBe('declined');
-    expect(fixture.nativeElement.querySelector('.pay-btn')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-pay-bill')).toBeNull();
   });
 });

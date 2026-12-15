@@ -5,6 +5,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { BillsApiService, TabsApiService, TablesApiService, PosApiService } from '@serveiq/shared/data-access';
 import { Bill, Tab, Table } from '@serveiq/shared/models';
 import Swal from 'sweetalert2';
+import { PaymentCheckService } from '../../payments/payment-check.service';
 import { EarnedDiscountService } from '../../services/earned-discount.service';
 
 @Component({
@@ -23,6 +24,7 @@ export class LegacyPaymentComponent implements OnInit {
   private tableService = inject(TablesApiService);
   private posApi = inject(PosApiService);
   private earnedDiscount = inject(EarnedDiscountService);
+  private checks = inject(PaymentCheckService);
 
   tabId = signal('');
   table = signal<Table | null>(null);
@@ -61,6 +63,11 @@ export class LegacyPaymentComponent implements OnInit {
         this.loadBill(id);
         this.loadTerminals();
       }
+    });
+    // Opened from an alert: the guest already said how they want to pay.
+    this.route.queryParamMap?.subscribe((params) => {
+      const method = params.get('method');
+      if (method === 'cash' || method === 'card') this.selectMethod(method);
     });
   }
 
@@ -149,16 +156,22 @@ export class LegacyPaymentComponent implements OnInit {
     return false;
   }
 
+  /** A restaurant with no registered card machine can still confirm a card. */
+  get needsTerminal(): boolean {
+    return this.selectedMethod !== 'cash' && this.terminals().length > 0 && !this.selectedTerminalId();
+  }
+
   async confirmPayment() {
     if (this.pendingCount() > 0) {
       Swal.fire({ icon: 'warning', title: 'Items Pending Fulfillment', text: `${this.pendingCount()} item${this.pendingCount() === 1 ? ' is' : 's are'} still pending fulfillment. Mark all items as delivered before completing payment.`, background: '#1e293b', color: '#fff', confirmButtonColor: '#f97316' });
       return;
     }
-    if (this.selectedMethod !== 'cash' && !this.selectedTerminalId()) {
+    if (this.needsTerminal) {
       Swal.fire({ icon: 'warning', title: 'Terminal Required', text: 'Please select a POS terminal to process this payment.', background: '#1e293b', color: '#fff', confirmButtonColor: '#f97316' });
       return;
     }
 
+    if (!(await this.checks.beforeTaking(this.tabId()))) return;
     if (!(await this.settleEarnedDiscount())) return;
 
     Swal.fire({
@@ -176,7 +189,7 @@ export class LegacyPaymentComponent implements OnInit {
       `,
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: 'Yes, Complete Payment',
+      confirmButtonText: 'Payment completed',
       cancelButtonText: 'Cancel',
       confirmButtonColor: '#f97316',
       cancelButtonColor: '#6b7280',
@@ -192,10 +205,11 @@ export class LegacyPaymentComponent implements OnInit {
       this.billsApi.recordPayment(this.tabId(), {
         amount,
         method: apiMethod,
-        terminal_id: this.selectedMethod !== 'cash' ? this.selectedTerminalId() : undefined,
+        terminal_id: this.selectedMethod !== 'cash' ? this.selectedTerminalId() || undefined : undefined,
       }).subscribe({
-        next: () => {
+        next: async (bill) => {
           this.isProcessing.set(false);
+          await this.checks.alreadyPaidOnline(bill);
           this.isSuccess.set(true);
           setTimeout(() => this.router.navigate(['/tabs/receipt', this.tabId()], {
             state: {
@@ -204,9 +218,9 @@ export class LegacyPaymentComponent implements OnInit {
             }
           }), 1000);
         },
-        error: () => {
+        error: (err) => {
           this.isProcessing.set(false);
-          Swal.fire({ icon: 'error', title: 'Payment Failed', text: 'Could not process payment. Please try again.', background: '#1e293b', color: '#fff', confirmButtonColor: '#f97316' });
+          this.checks.explain(this.tabId(), err);
         }
       });
     });
@@ -215,7 +229,7 @@ export class LegacyPaymentComponent implements OnInit {
   getButtonText(): string {
     if (this.isProcessing()) return 'Processing...';
     if (this.isSuccess()) return 'Payment Successful ✓';
-    return 'Confirm Payment';
+    return 'Payment completed';
   }
 
   goBack() {

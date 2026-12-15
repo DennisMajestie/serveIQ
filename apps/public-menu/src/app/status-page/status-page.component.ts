@@ -3,10 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CartService } from '../services/cart.service';
-import { CustomerApiService, PaymentMethod, PaymentInitResponse, TabStatusResponse } from '../services/customer-api.service';
+import { CustomerApiService, TabStatusResponse } from '../services/customer-api.service';
 import { CallWaiterComponent } from '../call-waiter/call-waiter.component';
-import { savedGuest } from '../join-table/table-guest';
 import { JoinTableComponent } from '../join-table/join-table.component';
+import { PayBillComponent } from '../pay-bill/pay-bill.component';
 import { friendlyError, httpStatus, TRACKING_CODE_HINT } from '../shared/guest';
 import {
   PublicAdsApiService,
@@ -15,7 +15,7 @@ import {
   ENVIRONMENT_CONFIG,
 } from '@serveiq/shared/data-access';
 import { io, Socket } from 'socket.io-client';
-import { Subscription, finalize } from 'rxjs';
+import { Subscription } from 'rxjs';
 
 /** Normal gap between refreshes, and the longest gap while the server is unreachable. */
 const POLL_MS = 8000;
@@ -37,7 +37,7 @@ interface Stage {
 @Component({
   selector: 'app-status-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent, JoinTableComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent, JoinTableComponent, PayBillComponent],
   templateUrl: './status-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./status-page.component.scss'],
@@ -50,30 +50,19 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   cartService = inject(CartService);
 
   tabData = signal<TabStatusResponse | null>(null);
-  paymentInfo = signal<PaymentInitResponse | null>(null);
   /** True once the server or the live channel says the money arrived. */
   private paymentConfirmed = signal(false);
   readonly moneyTaken = computed(
     () => this.paymentConfirmed() || this.tabData()?.status === 'paid',
   );
-  selectedTerminalId = signal<string | null>(null);
+  /** Goes up whenever the payment panel should look again. */
+  readonly paymentTick = signal(0);
   loading = signal(true);
   error = signal(false);
   polling = signal(false);
   /** The last refresh failed, so what is on screen may be out of date. */
   offline = signal(false);
-  initializingPayment = signal(false);
   errorMessage = signal('');
-
-  // ── Cash-at-counter flow ───────────────────────────────────────────────────
-  // Customer taps cash → a confirmation modal opens; once confirmed the request
-  // is held pending supervisor confirmation at the counter. `cashPending` drives
-  // the "Waiting to confirm pay" loader until the supervisor confirms (payment
-  // status flips to 'paid' via polling/socket). `showCashModal` gates the tap
-  // so a customer can't spam the supervisor before confirming.
-  cashSubmitting = signal(false);
-  cashPending = signal(false);
-  showCashModal = signal(false);
 
   // ── Pay-before-release reminder (prepaid takeaway) ────────────────────────
   // When a branch policy holds takeaway orders until the customer pays
@@ -117,7 +106,6 @@ export class StatusPageComponent implements OnInit, OnDestroy {
 
   private pollSub?: Subscription;
   private pollTimer?: ReturnType<typeof setTimeout>;
-  private paymentSub?: Subscription;
   private env = inject(ENVIRONMENT_CONFIG);
   private paymentSocket?: Socket;
 
@@ -405,38 +393,12 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     this.anim = requestAnimationFrame(tick);
   }
 
-  private onPaymentPaid() {
+  onPaymentPaid() {
     if (this.celebratedPayment) return;
     this.celebratedPayment = true;
-    this.cashPending.set(false);
     this.paymentConfirmed.set(true);
     this.playSuccessChime();
     this.launchConfetti();
-  }
-
-  /** Cash-at-counter: register the customer's intent to pay with cash. The order
-   *  is held pending supervisor confirmation; the existing payment poll flips the
-   *  status to 'paid' once the supervisor confirms at the counter. */
-  confirmCash() {
-    const tabId = this.cartService.tabId();
-    const trackingCode = this.cartService.trackingCode();
-    // Guard against duplicate submissions while a request is already in flight
-    // or already pending supervisor confirmation.
-    if (!tabId || !trackingCode || this.cashPending() || this.cashSubmitting()) return;
-
-    this.notePaying();
-    this.cashSubmitting.set(true);
-    this.api.submitCashIntent(tabId, trackingCode).pipe(
-      finalize(() => this.cashSubmitting.set(false)),
-    ).subscribe({
-      next: () => {
-      this.cashPending.set(true);
-      this.connectPaymentSocket(tabId, trackingCode);
-      },
-      error: (err) => {
-        showApiErrorToast(friendlyError(err), 'Cash payment request failed');
-      },
-    });
   }
 
   setRating(rating: number) {
@@ -638,7 +600,6 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     this.stopPolling();
     this.polling.set(true);
     this.refresh(tabId, trackingCode, POLL_MS);
-    this.restoreCashRequest(tabId, trackingCode);
     this.connectPaymentSocket(tabId, trackingCode);
   }
 
@@ -661,8 +622,8 @@ export class StatusPageComponent implements OnInit, OnDestroy {
         this.offline.set(false);
         this.tabData.set(data);
         this.cartService.setCurrency(data.currency);
+        this.paymentTick.update((n) => n + 1);
         if (data.status === 'paid') {
-          this.cashPending.set(false);
           // Backup for the live channel, which mobile networks often drop.
           // Reopening an order that was paid earlier is not news.
           if (before && before !== 'paid') this.onPaymentPaid();
@@ -682,20 +643,10 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** After a reload, remember that staff are already coming for the cash. */
-  private restoreCashRequest(tabId: string, trackingCode: string) {
-    this.paymentSub = this.api.getPaymentStatus(tabId, trackingCode).subscribe({
-      next: (res) => this.cashPending.set(res.paymentStatus === 'pending_cash'),
-      // Not essential: the guest can still ask again.
-      error: () => undefined,
-    });
-  }
-
   private stopPolling() {
     if (this.pollTimer) clearTimeout(this.pollTimer);
     this.pollTimer = undefined;
     this.pollSub?.unsubscribe();
-    this.paymentSub?.unsubscribe();
     this.polling.set(false);
   }
 
@@ -737,75 +688,6 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     this.tabData.set(mapped);
   }
 
-  payNow() {
-    const tabId = this.cartService.tabId();
-    const trackingCode = this.cartService.trackingCode();
-    if (!tabId || !trackingCode) return;
-
-    this.initializingPayment.set(true);
-    this.api.initializePayment(tabId, trackingCode).pipe(finalize(() => this.initializingPayment.set(false))).subscribe({
-      next: (res) => {
-        this.paymentInfo.set(res);
-        this.cartService.setCurrency(res.currency);
-        this.selectedTerminalId.set(null);
-        this.connectPaymentSocket(tabId, trackingCode);
-      },
-      error: (err) => {
-        showApiErrorToast(friendlyError(err), 'Could not load the payment options. Please try again.');
-      },
-    });
-  }
-
-  /** If this guest joined the table, record that they are the one paying. */
-  private notePaying() {
-    const code = this.cartService.trackingCode();
-    const guest = code ? savedGuest(code) : null;
-    // Staff can still record it, so a failure must not get in the way of paying.
-    if (code && guest) this.api.markPaying(code, guest.token).subscribe({ error: () => undefined });
-  }
-
-  selectTerminal(id: string) {
-    this.selectedTerminalId.set(this.selectedTerminalId() === id ? null : id);
-    if (id !== 'cash' && this.selectedTerminalId()) this.notePaying();
-    if (id === 'cash' && this.selectedTerminalId() === 'cash') {
-      // Tapping cash opens a confirmation modal instead of submitting straight
-      // away, so a customer can't accidentally spam the supervisor. Submission
-      // only happens once the customer confirms.
-      this.showCashModal.set(true);
-    }
-  }
-
-  confirmRequestCash() {
-    this.showCashModal.set(false);
-    this.confirmCash();
-  }
-
-  cancelRequestCash() {
-    this.showCashModal.set(false);
-  }
-
-  copiedAccount = signal<string | null>(null);
-
-  copyAccount(accountNumber: string) {
-    navigator.clipboard.writeText(accountNumber).then(() => {
-      this.copiedAccount.set(accountNumber);
-      setTimeout(() => this.copiedAccount.set(null), 2000);
-    });
-  }
-
-  readonly selectedTerminal = computed<PaymentMethod | null>(() => {
-    const id = this.selectedTerminalId();
-    if (!id) return null;
-    return this.paymentInfo()?.paymentMethods.find(m => m.id === id) ?? null;
-  });
-
-  selectedTerminalLabel(): string {
-    const id = this.selectedTerminalId();
-    if (!id) return '';
-    if (id === 'cash') return 'Cash';
-    return this.selectedTerminal()?.label || 'POS terminal';
-  }
-
   /** The bill's own discount, as a percentage, only when it really is one. */
   discountPercentLabel(tab: TabStatusResponse): string {
     const percent = tab.discountPercent;
@@ -838,6 +720,8 @@ export class StatusPageComponent implements OnInit, OnDestroy {
       this.disconnectPaymentSocket();
       this.onPaymentPaid();
     });
+    // Someone started, stopped or asked to pay, here or on another phone.
+    socket.on('paymentChanged', () => this.paymentTick.update((n) => n + 1));
     socket.on('delivery:status', (data: { status?: string; delivery_id?: string }) => {
       // Show the customer's confirm prompt the instant the rider hands the order
       // over, without waiting for the next 8s poll.

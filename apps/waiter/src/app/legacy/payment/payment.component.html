@@ -69,7 +69,7 @@
     </section>
 
     <!-- POS Terminal Selector -->
-    @if (selectedMethod !== 'cash') {
+    @if (selectedMethod !== 'cash' && terminals().length > 0) {
       <section class="pos-section">
         <label class="pos-label">POS Terminal</label>
         <select [(ngModel)]="selectedTerminalId" class="pos-select">
@@ -128,7 +128,7 @@
     <button
       class="confirm-btn"
       (click)="confirmPayment()"
-      [disabled]="isProcessing() || pendingCount() > 0 || (selectedMethod !== 'cash' && !selectedTerminalId())"
+      [disabled]="isProcessing() || pendingCount() > 0 || needsTerminal"
       [class.processing]="isProcessing()"
       [class.success]="isSuccess()"
     >

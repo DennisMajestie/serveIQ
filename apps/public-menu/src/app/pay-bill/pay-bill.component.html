@@ -1,0 +1,181 @@
+<section class="pay" aria-labelledby="pay-title">
+  @if (state(); as s) {
+    <h2 id="pay-title">
+      {{ s.paid ? 'Paid' : 'Pay ' + cart.formatKobo(s.amountKobo) }}
+    </h2>
+  } @else {
+    <h2 id="pay-title">Pay your bill</h2>
+  }
+
+  @switch (view()) {
+    @case ('loading') {
+      <p role="status"><span class="spinner"></span> Getting your bill…</p>
+    }
+
+    @case ('paid') {
+      <p class="note" role="status">
+        <strong>Payment received. Thank you.</strong>
+      </p>
+    }
+
+    @case ('unreachable') {
+      <button type="button" class="main" (click)="error.set(''); load()">
+        Try again
+      </button>
+    }
+
+    @case ('confirming') {
+      <div class="note" role="status">
+        <strong><span class="spinner"></span> Confirming your payment</strong>
+        <p>
+          We are checking with your payment provider. This can take a minute.
+          Please do not pay again.
+        </p>
+      </div>
+    }
+
+    @case ('mine') {
+      <div class="note" role="status">
+        <strong>Your payment is not finished yet</strong>
+        <p>
+          You started paying with {{ state()!.live!.providerLabel }}. The bill
+          is held for you while you pay.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="main"
+        [disabled]="!!busy()"
+        (click)="continuePayment()"
+      >
+        Continue payment
+      </button>
+      <button
+        type="button"
+        class="other"
+        [disabled]="!!busy()"
+        (click)="checkNow()"
+      >
+        I have paid. Check again
+      </button>
+      <button
+        type="button"
+        class="other"
+        [disabled]="!!busy()"
+        (click)="cancel()"
+      >
+        {{ busy() === 'cancel' ? 'Stopping…' : 'Stop and choose another way' }}
+      </button>
+    }
+
+    @case ('someone') {
+      <div class="note" role="status">
+        <strong
+          >{{ state()!.live!.payerName || 'Someone at your table' }} is paying
+          this bill</strong
+        >
+        <p>
+          You do not need to do anything. This page updates when the payment is
+          done.
+        </p>
+      </div>
+    }
+
+    @case ('review') {
+      <div class="note" role="status">
+        <strong
+          >We received {{ cart.formatKobo(state()!.myLast!.amountKobo) }} from
+          you</strong
+        >
+        <p>
+          It could not be matched to this bill by itself. Please do not pay
+          again. Show this page to a member of staff and they will sort it out.
+        </p>
+      </div>
+    }
+
+    @case ('requested') {
+      <div class="note" role="status">
+        <strong>Staff know you want to pay by {{ state()!.requested }}</strong>
+        <p>
+          Someone is coming to take it. This page updates when they confirm your
+          payment.
+        </p>
+      </div>
+      <button type="button" class="other" (click)="changing.set(true)">
+        Pay another way
+      </button>
+    }
+
+    @case ('choose') {
+      @if (lastFailed()) {
+        <p class="error" role="alert">
+          Your last payment did not go through. Try again, or choose another
+          way.
+        </p>
+      }
+      @if (nothingOffered()) {
+        <p class="note">
+          This restaurant cannot take payment here yet. Please contact them with
+          your code {{ code() }}.
+        </p>
+      }
+      @for (provider of state()!.methods.online; track provider.id) {
+        <button
+          type="button"
+          class="way"
+          [disabled]="!!busy()"
+          (click)="payOnline(provider.id)"
+        >
+          <span class="symbol" aria-hidden="true">🏦</span>
+          <span>
+            <strong>{{
+              busy() === provider.id
+                ? 'Opening the payment page…'
+                : 'Pay online with ' + provider.label
+            }}</strong>
+            <small>Bank transfer or card, confirmed by itself</small>
+          </span>
+        </button>
+      }
+      @if (state()!.methods.card) {
+        <button
+          type="button"
+          class="way"
+          [disabled]="!!busy()"
+          (click)="askStaff('card')"
+        >
+          <span class="symbol" aria-hidden="true">💳</span>
+          <span>
+            <strong>{{
+              busy() === 'card' ? 'Telling staff…' : 'Pay by card'
+            }}</strong>
+            <small
+              >On the restaurant’s card machine, with a member of staff</small
+            >
+          </span>
+        </button>
+      }
+      @if (state()!.methods.cash) {
+        <button
+          type="button"
+          class="way"
+          [disabled]="!!busy()"
+          (click)="askStaff('cash')"
+        >
+          <span class="symbol" aria-hidden="true">💵</span>
+          <span>
+            <strong>{{
+              busy() === 'cash' ? 'Telling staff…' : 'Pay with cash'
+            }}</strong>
+            <small>A member of staff comes to collect it</small>
+          </span>
+        </button>
+      }
+    }
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</section>

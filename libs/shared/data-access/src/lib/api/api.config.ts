@@ -151,6 +151,13 @@ export const API_CONFIG = {
       payer: '/api/v1/rewards/tab/:tabId/payer',
       apply: '/api/v1/rewards/tab/:tabId/apply',
     },
+    // Guests paying online or asking to pay staff
+    checkout: {
+      requests: '/api/v1/checkout/requests',
+      group: '/api/v1/checkout/group/:key',
+      release: '/api/v1/checkout/group/:key/release',
+      paidByCard: '/api/v1/checkout/group/:key/paid-by-card',
+    },
     // Suppliers
     suppliers: {
       list: '/api/v1/suppliers',
