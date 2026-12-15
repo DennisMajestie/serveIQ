@@ -48,3 +48,6 @@ export function friendlyError(err: unknown): unknown {
   }
   return err;
 }
+
+/** Orders the kitchen will not make. They are not waited for or paid for. */
+export const DROPPED = ['declined', 'cancelled'];

@@ -96,13 +96,21 @@
 
     @case ('requested') {
       <div class="note" role="status">
-        <strong>Staff know you want to pay by {{ state()!.requested }}</strong>
+        <strong
+          >Please wait for {{ takeaway() ? 'a member of staff' : 'your waiter' }}
+          to confirm your payment</strong
+        >
         <p>
-          Someone is coming to take it. This page updates when they confirm your
-          payment.
+          They know you want to pay by {{ state()!.requested }}. This page
+          updates when they confirm it.
         </p>
       </div>
-      <button type="button" class="other" (click)="changing.set(true)">
+      <button
+        type="button"
+        class="other"
+        [disabled]="!!busy()"
+        (click)="payAnotherWay()"
+      >
         Pay another way
       </button>
     }
@@ -119,63 +127,230 @@
           This restaurant cannot take payment here yet. Please contact them with
           your code {{ code() }}.
         </p>
-      }
-      @for (provider of state()!.methods.online; track provider.id) {
+      } @else {
         <button
+          #opener
           type="button"
-          class="way"
+          class="main"
           [disabled]="!!busy()"
-          (click)="payOnline(provider.id)"
+          (click)="openBill()"
         >
-          <span class="symbol" aria-hidden="true">🏦</span>
-          <span>
-            <strong>{{
-              busy() === provider.id
-                ? 'Opening the payment page…'
-                : 'Pay online with ' + provider.label
-            }}</strong>
-            <small>Bank transfer or card, confirmed by itself</small>
-          </span>
-        </button>
-      }
-      @if (state()!.methods.card) {
-        <button
-          type="button"
-          class="way"
-          [disabled]="!!busy()"
-          (click)="askStaff('card')"
-        >
-          <span class="symbol" aria-hidden="true">💳</span>
-          <span>
-            <strong>{{
-              busy() === 'card' ? 'Telling staff…' : 'Pay by card'
-            }}</strong>
-            <small
-              >On the restaurant’s card machine, with a member of staff</small
-            >
-          </span>
-        </button>
-      }
-      @if (state()!.methods.cash) {
-        <button
-          type="button"
-          class="way"
-          [disabled]="!!busy()"
-          (click)="askStaff('cash')"
-        >
-          <span class="symbol" aria-hidden="true">💵</span>
-          <span>
-            <strong>{{
-              busy() === 'cash' ? 'Telling staff…' : 'Pay with cash'
-            }}</strong>
-            <small>A member of staff comes to collect it</small>
-          </span>
+          {{ busy() === 'bill' ? 'Getting your bill…' : 'Pay now' }}
         </button>
       }
     }
   }
 
-  @if (error()) {
+  @if (error() && !step()) {
     <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (step(); as at) {
+    <dialog
+      #sheet
+      class="sheet"
+      aria-labelledby="pay-step"
+      (cancel)="$event.preventDefault(); close()"
+      (close)="close()"
+    >
+      @switch (at) {
+        @case ('bill') {
+          <h3 #title id="pay-step" tabindex="-1">Your bill</h3>
+          @if (bill(); as b) {
+            <ul class="lines">
+              @for (line of billLines(); track line.id) {
+                <li>
+                  <span>{{ line.quantity }} × {{ line.menuItemName || 'Item' }}</span>
+                  <span>{{ cart.formatKobo(line.subtotalKobo) }}</span>
+                </li>
+              }
+            </ul>
+            <ul class="lines charges">
+              @if (b.tab.subtotalKobo != null) {
+                <li>
+                  <span>Subtotal</span>
+                  <span>{{ cart.formatKobo(b.tab.subtotalKobo) }}</span>
+                </li>
+              }
+              @if (b.tab.serviceChargeKobo) {
+                <li>
+                  <span>Service charge</span>
+                  <span>{{ cart.formatKobo(b.tab.serviceChargeKobo) }}</span>
+                </li>
+              }
+              @if (b.tab.taxKobo) {
+                <li>
+                  <span>VAT</span>
+                  <span>{{ cart.formatKobo(b.tab.taxKobo) }}</span>
+                </li>
+              }
+              @if (b.tab.deliveryFeeKobo) {
+                <li>
+                  <span>Delivery fee</span>
+                  <span>{{ cart.formatKobo(b.tab.deliveryFeeKobo) }}</span>
+                </li>
+              }
+              @if (b.tab.discountKobo) {
+                <li>
+                  <span>Discount</span>
+                  <span>-{{ cart.formatKobo(b.tab.discountKobo) }}</span>
+                </li>
+              }
+              <li class="total">
+                <span>Total to pay</span>
+                <span>{{ cart.formatKobo(b.amountKobo) }}</span>
+              </li>
+            </ul>
+          }
+          @if (billChanged()) {
+            <p class="note" role="alert">
+              <strong>Your bill has changed. Please check it again.</strong>
+            </p>
+          }
+          <button
+            type="button"
+            class="main"
+            [disabled]="!!busy()"
+            (click)="confirmBill()"
+          >
+            {{ busy() === 'bill' ? 'Checking…' : 'Confirm bill' }}
+          </button>
+          <button
+            type="button"
+            class="other"
+            [disabled]="!!busy()"
+            (click)="callWaiter()"
+          >
+            {{ busy() === 'help' ? 'Calling your waiter…' : 'Something is wrong' }}
+          </button>
+        }
+
+        @case ('help') {
+          <h3 #title id="pay-step" tabindex="-1">
+            {{ canCallWaiter() ? 'We have called your waiter' : 'Talk to the restaurant' }}
+          </h3>
+          <p>
+            @if (canCallWaiter()) {
+              Tell them what is wrong with the bill. You have not paid anything
+              yet.
+            } @else {
+              Give them your code {{ code() }} and tell them what is wrong. You
+              have not paid anything yet.
+            }
+          </p>
+        }
+
+        @case ('method') {
+          <h3 #title id="pay-step" tabindex="-1">
+            How do you want to pay {{ cart.formatKobo(state()!.amountKobo) }}?
+          </h3>
+          @if (state()!.methods.online.length) {
+            <button
+              type="button"
+              class="way"
+              [disabled]="!!busy()"
+              (click)="chooseOnline()"
+            >
+              <span class="symbol" aria-hidden="true">🏦</span>
+              <span>
+                <strong>{{
+                  busy() ? 'Opening the payment page…' : 'Transfer / pay online'
+                }}</strong>
+                <small>With {{ gateways() }}</small>
+              </span>
+            </button>
+          }
+          @if (state()!.methods.card) {
+            <button
+              type="button"
+              class="way"
+              [disabled]="!!busy()"
+              (click)="go('card')"
+            >
+              <span class="symbol" aria-hidden="true">💳</span>
+              <span>
+                <strong>Card</strong>
+                <small>On the restaurant’s card machine</small>
+              </span>
+            </button>
+          }
+          @if (state()!.methods.cash) {
+            <button
+              type="button"
+              class="way"
+              [disabled]="!!busy()"
+              (click)="go('cash')"
+            >
+              <span class="symbol" aria-hidden="true">💵</span>
+              <span>
+                <strong>Cash</strong>
+                <small>Pay a member of staff</small>
+              </span>
+            </button>
+          }
+        }
+
+        @case ('gateway') {
+          <h3 #title id="pay-step" tabindex="-1">Choose where to pay</h3>
+          @for (provider of state()!.methods.online; track provider.id) {
+            <button
+              type="button"
+              class="way"
+              [disabled]="!!busy()"
+              (click)="payOnline(provider.id)"
+            >
+              <span class="symbol" aria-hidden="true">🏦</span>
+              <strong>{{
+                busy() === provider.id
+                  ? 'Opening the payment page…'
+                  : provider.label
+              }}</strong>
+            </button>
+          }
+          <button
+            type="button"
+            class="other"
+            [disabled]="!!busy()"
+            (click)="go('method')"
+          >
+            Back
+          </button>
+        }
+
+        @default {
+          <h3 #title id="pay-step" tabindex="-1">
+            Pay {{ cart.formatKobo(state()!.amountKobo) }} by {{ at }}?
+          </h3>
+          <p>
+            We will tell {{ takeaway() ? 'the staff' : 'your waiter' }}. They
+            take your {{ at === 'card' ? 'card payment' : 'cash' }} and confirm
+            it.
+          </p>
+          <button
+            type="button"
+            class="main"
+            [disabled]="!!busy()"
+            (click)="askStaff(at === 'card' ? 'card' : 'cash')"
+          >
+            {{ busy() ? 'Telling them…' : 'Confirm' }}
+          </button>
+          <button
+            type="button"
+            class="other"
+            [disabled]="!!busy()"
+            (click)="go('method')"
+          >
+            Back
+          </button>
+        }
+      }
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <button type="button" class="plain" [disabled]="!!busy()" (click)="close()">
+        Close
+      </button>
+    </dialog>
   }
 </section>

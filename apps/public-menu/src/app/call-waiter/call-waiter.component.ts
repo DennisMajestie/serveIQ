@@ -50,7 +50,8 @@ export class CallWaiterComponent implements OnInit, OnDestroy {
     this.stopPolling();
   }
 
-  private checkExisting() {
+  /** Also used when the bill pop-up calls a waiter, so this card shows it. */
+  checkExisting() {
     const tableId = this.cart.tableId();
     const branchId = this.cart.branchId();
     if (!tableId || !branchId) return;

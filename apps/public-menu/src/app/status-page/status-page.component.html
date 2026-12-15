@@ -297,6 +297,8 @@
           [tabId]="tabId"
           [code]="cartService.trackingCode() ?? ''"
           [refresh]="paymentTick()"
+          [takeaway]="isTakeawayOrder"
+          (waiterCalled)="waiter.checkExisting()"
           (paid)="onPaymentPaid()"
         />
       }
@@ -384,7 +386,7 @@
         <h3>Please Pay for Your Order</h3>
         <p class="review-sub">
           The kitchen starts cooking once your payment is confirmed. Tap
-          <strong>Got it</strong>, then choose how to pay.
+          <strong>Got it</strong>, then <strong>Pay now</strong>.
         </p>
         <button type="button" class="review-submit" (click)="closePaymentModal()">Got it</button>
       </div>
@@ -392,4 +394,4 @@
   }
 
 </div>
-<app-call-waiter></app-call-waiter>
+<app-call-waiter #waiter></app-call-waiter>

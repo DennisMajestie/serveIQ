@@ -119,7 +119,7 @@ describe('StatusPageComponent', () => {
     api.getCheckout.mockReturnValue(of(bill({ requested: 'cash' })));
     const fixture = open();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Staff know you want to pay by cash');
+    expect(fixture.nativeElement.textContent).toContain('They know you want to pay by cash');
   });
 
   it('says the money arrived while takeaway is still being made', () => {

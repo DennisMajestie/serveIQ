@@ -7,7 +7,7 @@ import { CustomerApiService, TabStatusResponse } from '../services/customer-api.
 import { CallWaiterComponent } from '../call-waiter/call-waiter.component';
 import { JoinTableComponent } from '../join-table/join-table.component';
 import { PayBillComponent } from '../pay-bill/pay-bill.component';
-import { friendlyError, httpStatus, TRACKING_CODE_HINT } from '../shared/guest';
+import { DROPPED, friendlyError, httpStatus, TRACKING_CODE_HINT } from '../shared/guest';
 import {
   PublicAdsApiService,
   Ad,
@@ -21,8 +21,6 @@ import { Subscription } from 'rxjs';
 const POLL_MS = 8000;
 const POLL_MAX_MS = 60000;
 
-/** Orders the kitchen will not make. They are not waited for or paid for. */
-const DROPPED = ['declined', 'cancelled'];
 const SERVED = ['delivered', 'completed'];
 
 type StatusStep = 'ordering' | 'pending_approval' | 'preparing' | 'ready' | 'on_the_way' | 'payment' | 'paid' | 'declined';
