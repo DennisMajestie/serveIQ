@@ -120,7 +120,12 @@ describe('Payment alerts', () => {
     service.onUpdate(ask({ kind: 'paid', method: 'online', payerName: 'Ada' }));
     expect(places()).toEqual([]);
     expect(screen().textContent).toContain('Table 5 has paid');
-    vi.advanceTimersByTime(12000);
+    screen().querySelector<HTMLButtonElement>('.pa-go')?.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/tabs/receipt', 'tab-5']);
+    expect(service.notice()).toBeNull();
+
+    service.onUpdate(ask({ kind: 'paid', method: 'online' }));
+    vi.advanceTimersByTime(30000);
     expect(service.notice()).toBeNull();
 
     service.onUpdate(

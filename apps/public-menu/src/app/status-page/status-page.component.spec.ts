@@ -42,7 +42,7 @@ const bill = (over: object) => ({
 });
 
 describe('StatusPageComponent', () => {
-  const api = { getTabStatus: vi.fn(), getCheckout: vi.fn() };
+  const api = { getTabStatus: vi.fn(), getCheckout: vi.fn(), getReceipt: vi.fn() };
 
   const open = () => {
     const fixture = TestBed.createComponent(StatusPageComponent);
@@ -58,6 +58,8 @@ describe('StatusPageComponent', () => {
     sessionStorage.setItem('serveiq_tracking_code', CODE);
     api.getTabStatus.mockReset();
     api.getCheckout.mockReset().mockReturnValue(NEVER);
+    api.getReceipt.mockReset().mockReturnValue(NEVER);
+    HTMLDialogElement.prototype.showModal ??= vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -129,6 +131,32 @@ describe('StatusPageComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('There is nothing more to pay');
     expect(fixture.nativeElement.querySelector('app-pay-bill')).toBeNull();
+  });
+
+  it('opens the receipt when the payment lands, and asks for a review after it', () => {
+    api.getTabStatus.mockReturnValue(of(tab('open', 'delivered')));
+    const fixture = open();
+    api.getTabStatus.mockReturnValue(of(tab('paid', 'delivered')));
+    vi.advanceTimersByTime(8000);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    expect(fixture.nativeElement.querySelector('app-receipt')).not.toBeNull();
+    vi.advanceTimersByTime(5000);
+    expect(page.showReviewModal()).toBe(false);
+
+    page.receiptOpen.set(false);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(3000);
+    expect(page.showReviewModal()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('View receipt');
+  });
+
+  it('opens the receipt for a guest whose payment was confirmed before they got back', () => {
+    localStorage.setItem(`serveiq_paying_${CODE}`, String(Date.now() - 60000));
+    api.getTabStatus.mockReturnValue(of(tab('paid', 'preparing')));
+    expect(open().componentInstance.receiptOpen()).toBe(true);
+    // Opening an old order again is not news.
+    expect(open().componentInstance.receiptOpen()).toBe(false);
   });
 
   it('asks for no money when the restaurant turned down everything', () => {

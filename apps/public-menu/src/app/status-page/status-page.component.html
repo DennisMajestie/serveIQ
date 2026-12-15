@@ -39,6 +39,7 @@
       <p class="payment-received" role="status">
         <strong>Payment received</strong>
         Thank you. There is nothing more to pay.
+        <button type="button" class="receipt-btn" (click)="receiptOpen.set(true)">View receipt</button>
       </p>
     }
 
@@ -323,9 +324,18 @@
           <span class="big-icon">🎉</span>
           <h2>Payment Successful!</h2>
           <p>Thank you for dining with us.</p>
+          <button type="button" class="receipt-btn" (click)="receiptOpen.set(true)">View receipt</button>
         </div>
       </div>
     }
+  }
+
+  @if (receiptOpen() && cartService.tabId(); as tabId) {
+    <app-receipt
+      [tabId]="tabId"
+      [code]="cartService.trackingCode() ?? ''"
+      (closed)="receiptOpen.set(false)"
+    />
   }
 
   @if (showReviewModal()) {

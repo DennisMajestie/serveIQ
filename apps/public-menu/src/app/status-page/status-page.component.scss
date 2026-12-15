@@ -772,6 +772,20 @@
   font-size: 0.92rem;
 }
 
+.receipt-btn {
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 24px;
+  justify-self: center;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .paid-section {
   text-align: center;
   padding: 40px 0;

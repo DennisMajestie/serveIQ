@@ -1,0 +1,74 @@
+<dialog
+  #sheet
+  class="sheet"
+  aria-labelledby="receipt-title"
+  (cancel)="$event.preventDefault(); closed.emit()"
+  (close)="closed.emit()"
+>
+  @if (receipt(); as r) {
+    <div class="paper">
+      <h2 id="receipt-title">{{ r.businessName }}</h2>
+      @if (branch()) {
+        <p class="soft">{{ branch() }}</p>
+      }
+      @if (r.address) {
+        <p class="soft">{{ r.address }}</p>
+      }
+      <p class="soft">Receipt {{ r.receiptNumber }}</p>
+      <p class="soft">
+        @if (r.place) {
+          {{ r.place }} ·
+        }
+        {{ date() }}
+      </p>
+
+      <ul class="lines">
+        @for (item of r.items; track $index) {
+          <li>
+            <span>{{ item.quantity }} × {{ item.name }}</span>
+            <span>{{ money(r, item.subtotalKobo) }}</span>
+          </li>
+        }
+      </ul>
+      <ul class="lines charges">
+        @for (charge of charges(); track charge.label) {
+          <li>
+            <span>{{ charge.label }}</span>
+            <span>{{ charge.amount }}</span>
+          </li>
+        }
+        <li class="total">
+          <span>Total</span>
+          <span>{{ money(r, r.totalKobo) }}</span>
+        </li>
+        @if (r.paymentLabel) {
+          <li>
+            <span>Paid with</span>
+            <span>{{ r.paymentLabel }}</span>
+          </li>
+        }
+      </ul>
+      <p class="stamp">PAID</p>
+    </div>
+    <button
+      type="button"
+      class="whatsapp"
+      [disabled]="sharing()"
+      (click)="share()"
+    >
+      Share on WhatsApp
+    </button>
+  } @else {
+    <h2 id="receipt-title">Your receipt</h2>
+    @if (failed()) {
+      <p role="alert">
+        Your payment was received, but we could not open the receipt. Check your
+        internet and try again.
+      </p>
+      <button type="button" class="whatsapp" (click)="load()">Try again</button>
+    } @else {
+      <p role="status">Getting your receipt…</p>
+    }
+  }
+  <button type="button" class="plain" (click)="closed.emit()">Close</button>
+</dialog>

@@ -10,11 +10,15 @@ import { CurrencyContextService } from '../services/currency-context.service';
 /** A hidden request comes back while the guest is still waiting. */
 const SNOOZE_MS = 2 * 60 * 1000;
 const NOTICE_MS = 12 * 1000;
+/** Longer, because there is a receipt to open. */
+const PAID_NOTICE_MS = 30 * 1000;
 
 export interface PaymentNotice {
   title: string;
   text: string;
   warning: boolean;
+  /** Opens this receipt: a tab id, or the code of an order without one. */
+  receiptKey?: string;
 }
 
 /**
@@ -74,6 +78,7 @@ export class PaymentAlertService {
         title: `${p.place} has paid`,
         text: `${amount} online${p.payerName ? ` by ${p.payerName}` : ''}. Nothing to collect.`,
         warning: false,
+        receiptKey: p.tabId ?? p.groupKey,
       });
     }
     if (p.kind === 'review') {
@@ -116,7 +121,10 @@ export class PaymentAlertService {
   private tell(notice: PaymentNotice): void {
     clearTimeout(this.noticeTimer);
     this.notice.set(notice);
-    this.noticeTimer = setTimeout(() => this.notice.set(null), NOTICE_MS);
+    this.noticeTimer = setTimeout(
+      () => this.notice.set(null),
+      notice.receiptKey ? PAID_NOTICE_MS : NOTICE_MS,
+    );
   }
 
   private takesPayments(): boolean {

@@ -57,3 +57,4 @@ export * from './lib/api/deliveries-api.service';
 export * from './lib/api/reservations-api.service';
 export * from './lib/api/customers-api.service';
 export * from './lib/realtime-socket.service';
+export * from './lib/receipt/receipt-share';

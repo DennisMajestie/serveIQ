@@ -70,7 +70,7 @@
       </div>
       <div class="info-row">
         <span class="info-label">Table</span>
-        <span class="info-value">Table {{ tableNumber() }}</span>
+        <span class="info-value">{{ place() }}</span>
       </div>
       <div class="info-row">
         <span class="info-label">Date</span>
@@ -162,6 +162,7 @@
           </button>
         </span>
       </div>
+      <app-receipt-share [receipt]="receipt()" />
     </div>
 
     <!-- Publicity Branding -->

@@ -7,6 +7,8 @@ import { CustomerApiService, TabStatusResponse } from '../services/customer-api.
 import { CallWaiterComponent } from '../call-waiter/call-waiter.component';
 import { JoinTableComponent } from '../join-table/join-table.component';
 import { PayBillComponent } from '../pay-bill/pay-bill.component';
+import { justReturned } from '../pay-bill/payer-key';
+import { ReceiptComponent } from '../receipt/receipt.component';
 import { DROPPED, friendlyError, httpStatus, TRACKING_CODE_HINT } from '../shared/guest';
 import {
   PublicAdsApiService,
@@ -35,7 +37,7 @@ interface Stage {
 @Component({
   selector: 'app-status-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent, JoinTableComponent, PayBillComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent, JoinTableComponent, PayBillComponent, ReceiptComponent],
   templateUrl: './status-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./status-page.component.scss'],
@@ -53,6 +55,8 @@ export class StatusPageComponent implements OnInit, OnDestroy {
   readonly moneyTaken = computed(
     () => this.paymentConfirmed() || this.tabData()?.status === 'paid',
   );
+  /** Opens by itself when the payment lands, and from its button after that. */
+  readonly receiptOpen = signal(false);
   /** Goes up whenever the payment panel should look again. */
   readonly paymentTick = signal(0);
   loading = signal(true);
@@ -89,7 +93,8 @@ export class StatusPageComponent implements OnInit, OnDestroy {
    */
   private reviewWatcher = effect(() => {
     const code = this.cartService.trackingCode();
-    if (!code || !this.moneyTaken() || !this.isServed()) return;
+    // Let them read their receipt first.
+    if (!code || !this.moneyTaken() || !this.isServed() || this.receiptOpen()) return;
     const key = `serveiq_review_asked_${code}`;
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, '1');
@@ -395,6 +400,7 @@ export class StatusPageComponent implements OnInit, OnDestroy {
     if (this.celebratedPayment) return;
     this.celebratedPayment = true;
     this.paymentConfirmed.set(true);
+    this.receiptOpen.set(true);
     this.playSuccessChime();
     this.launchConfetti();
   }
@@ -624,7 +630,10 @@ export class StatusPageComponent implements OnInit, OnDestroy {
         if (data.status === 'paid') {
           // Backup for the live channel, which mobile networks often drop.
           // Reopening an order that was paid earlier is not news.
-          if (before && before !== 'paid') this.onPaymentPaid();
+          // But it is when they have just come back from the payment page and the
+          // payment was confirmed before this page opened.
+          const code = this.cartService.trackingCode() ?? '';
+          if (justReturned(code) || (before && before !== 'paid')) this.onPaymentPaid();
         }
         next(POLL_MS);
       },

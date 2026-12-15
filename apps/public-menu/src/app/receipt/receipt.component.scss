@@ -1,0 +1,113 @@
+.sheet {
+  width: min(100%, 480px);
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 20px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  border: none;
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &[open] {
+    display: grid;
+    gap: 12px;
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 55%);
+  }
+}
+
+.paper {
+  padding: 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+
+  h2 {
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.soft {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  span:first-child {
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  span:last-child {
+    flex: none;
+  }
+}
+
+.charges {
+  color: var(--text-secondary);
+
+  .total {
+    color: var(--text);
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+}
+
+.stamp {
+  display: inline-block;
+  margin: 22px 0 8px;
+  padding: 4px 22px;
+  border: 4px solid #047857;
+  border-radius: 6px;
+  color: #047857;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  transform: rotate(-7deg);
+}
+
+.whatsapp,
+.plain {
+  min-height: 56px;
+  border: none;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.whatsapp {
+  background: #25d366;
+  color: #062b16;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.plain {
+  background: transparent;
+  color: var(--text-secondary);
+}

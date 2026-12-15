@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpBackend, HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { snakeToCamel } from '@serveiq/shared/models';
-import { ENVIRONMENT_CONFIG } from '@serveiq/shared/data-access';
+import { ENVIRONMENT_CONFIG, PaidReceipt } from '@serveiq/shared/data-access';
 import { guestSessionId } from '../shared/guest';
 
 export interface OpenTabResponse {
@@ -252,6 +252,15 @@ export class CustomerApiService {
         headers: { 'x-payer-key': payerKey },
       })
       .pipe(map((res) => snakeToCamel<CheckoutState>(res.data)));
+  }
+
+  /** Only a paid bill has one. */
+  getReceipt(tabId: string, trackingCode: string): Observable<PaidReceipt> {
+    return this.http
+      .get<{ data: unknown }>(`${this.apiUrl}/api/v1/public/payments/receipt`, {
+        params: { tab_id: tabId, tracking_code: trackingCode },
+      })
+      .pipe(map((res) => snakeToCamel<PaidReceipt>(res.data)));
   }
 
   /** Holds the bill for this phone and returns the provider's payment page. */

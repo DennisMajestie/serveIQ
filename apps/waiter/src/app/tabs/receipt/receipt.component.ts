@@ -4,13 +4,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BillsApiService, TablesApiService } from '@serveiq/shared/data-access';
 import { OrderItem, Table } from '@serveiq/shared/models';
 import { CurrencyContextService } from '../../services/currency-context.service';
+import { ReceiptShareComponent } from '../../payments/receipt-share.component';
 
 interface ConfettiParticle { x: number; y: number; r: number; color: string; d: number; tilt: number; tiltAngle: number; }
 
 @Component({
   selector: 'app-receipt',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ReceiptShareComponent],
   templateUrl: './receipt.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./receipt.component.scss']
@@ -38,6 +39,7 @@ export class ReceiptComponent implements OnInit, AfterViewInit, OnDestroy {
     return name.split(' ').filter(Boolean).map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
   });
   paymentMethod = computed(() => {
+    if (this.receipt()?.paymentLabel) return this.receipt().paymentLabel;
     const method = this.receipt()?.bill?.paymentMethod ?? '';
     return method ? method.charAt(0).toUpperCase() + method.slice(1) : '—';
   });
@@ -69,6 +71,11 @@ export class ReceiptComponent implements OnInit, AfterViewInit, OnDestroy {
   });
   date = computed(() => this.receipt()?.bill?.paidAt ? new Date(this.receipt()!.bill!.paidAt!).toLocaleString() : new Date().toLocaleString());
   tableNumber = computed(() => this.table()?.tableNumber ?? this.receipt()?.tab?.tableId ?? '—');
+  place = computed(() => {
+    const r = this.receipt();
+    if (r && !r.tab?.tableId) return 'Takeaway';
+    return r?.table?.label || `Table ${this.tableNumber()}`;
+  });
   transactionId = computed(() => this.receipt()?.bill?.id ?? '—');
   truncatedTransactionId = computed(() => {
     const id = this.transactionId();
@@ -95,7 +102,10 @@ export class ReceiptComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   items = computed<OrderItem[]>(() => {
-    const orders = this.receipt()?.orders ?? [];
+    // Declined and cancelled dishes are not on the bill.
+    const orders = (this.receipt()?.orders ?? []).filter(
+      (o: any) => !['declined', 'cancelled'].includes(o.orderStatus),
+    );
     return orders.map((o: any) => ({
       ...o,
       menuItemName: o.menuItemName || o.menu_item_name || o.menuItem?.name || o.menu_item?.name || 'Unknown Item',
@@ -152,37 +162,6 @@ export class ReceiptComponent implements OnInit, AfterViewInit, OnDestroy {
     this.router.navigate(['/notifications']);
   }
   printReceipt() { window.print(); }
-  whatsAppReceipt() {
-    const lines: string[] = [
-      `*ServeIQ Receipt*`,
-      `Receipt #${this.receiptNumber()}`,
-      `${this.businessName()}${this.branchName() ? ' — ' + this.branchName() : ''}`,
-      `Table: ${this.tableNumber()} | ${this.paymentMethod()}`,
-      `Waiter: ${this.waiterName()}`,
-      ``,
-      `*Items:*`,
-    ];
-    for (const item of this.items()) {
-      const qty = item.quantity > 1 ? ` ×${item.quantity}` : '';
-      lines.push(`${item.menuItemName}${qty} — ${this.currencySymbol()}${((item.priceKobo * item.quantity) / 100).toLocaleString(this.currency.getLocale(), {minimumFractionDigits: 2})}`);
-    }
-    lines.push(
-      ``,
-      `Subtotal: ${this.currencySymbol()}${this.subtotalNaira().toLocaleString(this.currency.getLocale(), {minimumFractionDigits: 2})}`,
-      `VAT: ${this.currencySymbol()}${this.vatNaira().toLocaleString(this.currency.getLocale(), {minimumFractionDigits: 2})}`,
-      `Service Charge: ${this.currencySymbol()}${this.serviceChargeNaira().toLocaleString(this.currency.getLocale(), {minimumFractionDigits: 2})}`,
-    );
-    if (this.discountNaira() > 0) {
-      lines.push(`Discount: -${this.currencySymbol()}${this.discountNaira().toLocaleString(this.currency.getLocale(), {minimumFractionDigits: 2})}`);
-    }
-    lines.push(
-      `*Total: ${this.currencySymbol()}${this.total().toLocaleString(this.currency.getLocale(), {minimumFractionDigits: 2})}*`,
-      ``,
-      `${this.date()}`,
-    );
-    const text = lines.join('\n');
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-  }
 
   private initConfetti() {
     this.canvas = document.getElementById('confettiCanvas') as HTMLCanvasElement;

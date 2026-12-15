@@ -25,6 +25,11 @@ import { PaymentAlertService } from './payment-alert.service';
             <strong>{{ n.title }}</strong>
             <span>{{ n.text }}</span>
           </div>
+          @if (n.receiptKey; as key) {
+            <button type="button" class="pa-go" (click)="openReceipt(key)">
+              View receipt
+            </button>
+          }
           <button
             type="button"
             class="pa-hide"
@@ -166,6 +171,11 @@ export class PaymentAlertComponent {
         (r) =>
           !r.tabId || !this.router.url?.includes(`/tabs/payment/${r.tabId}`),
       );
+  }
+
+  openReceipt(key: string): void {
+    this.alerts.notice.set(null);
+    this.router.navigate(['/tabs/receipt', key]);
   }
 
   async take(r: PaymentRequest): Promise<void> {
