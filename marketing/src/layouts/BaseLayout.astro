@@ -6,6 +6,7 @@ interface Props {
   ogImage?: string;
   jsonLd?: object | object[];
   noindex?: boolean;
+  hideNav?: boolean;
 }
 
 const {
@@ -15,6 +16,7 @@ const {
   ogImage = '/og-default.png',
   jsonLd,
   noindex = false,
+  hideNav = false,
 } = Astro.props;
 
 const siteName = 'ServeIQ';
@@ -50,7 +52,7 @@ const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon-96x96.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(Array.isArray(jsonLd) ? jsonLd : [jsonLd])} />
@@ -58,8 +60,8 @@ const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
 
     <style is:global>
       :root {
-        --brand-orange: #F97316;
-        --brand-dark: #1a1a2e;
+        --brand-orange: #A58A19;
+        --brand-dark: #0B0B0B;
         --brand-gray: #64748b;
         --bg: #ffffff;
         --surface: #f8fafc;
@@ -85,6 +87,8 @@ const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
       .site-nav .container { display: flex; align-items: center; justify-content: space-between; }
       .site-nav .logo { font-weight: 800; font-size: 1.35rem; color: var(--brand-dark); text-decoration: none; }
       .site-nav .logo span { color: var(--brand-orange); }
+      .brand-logo { height:44px; width:auto; display:block; }
+      .brand-logo--footer { height:96px; }
       .site-nav .nav-links { display: flex; gap: 1.75rem; align-items: center; }
       .site-nav .nav-links a { color: var(--brand-dark); font-weight: 500; font-size: 0.95rem; text-decoration: none; }
       .site-nav .nav-links a:hover { color: var(--brand-orange); }
@@ -111,19 +115,20 @@ const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
     </style>
   </head>
   <body>
-    <nav class="site-nav">
-      <div class="container">
-        <a href="/" class="logo">Serve<span>IQ</span></a>
-        <div class="nav-links">
-          <a href="/features/split-payments">Split Payments</a>
-          <a href="/features/offline-mode">Offline Mode</a>
-          <a href="/pricing">Pricing</a>
-          <a href="/compare/serveiq-vs-toast">Compare</a>
-          <a href="/about">About</a>
-          <a href="https://serve-iq-dashboard-sage.vercel.app/login" class="btn-primary">Login</a>
+    {!hideNav && (
+      <nav class="site-nav">
+        <div class="container">
+          <a href="/" class="logo"><img class="brand-logo" src="/brand/serveiq-logo.png" alt="ServeIQ" /></a>
+          <div class="nav-links">
+            <a href="/features/offline-mode">Offline Mode</a>
+            <a href="/pricing">Pricing</a>
+            <a href="/compare/serveiq-vs-toast">Compare</a>
+            <a href="/about">About</a>
+            <a href="https://serve-iq-dashboard-sage.vercel.app/login" class="btn-primary">Login</a>
+          </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+    )}
 
     <main>
       <slot />
@@ -133,13 +138,13 @@ const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
       <div class="container">
         <div class="footer-grid">
           <div class="footer-col">
-            <a href="/" class="logo" style="font-size:1.25rem;color:var(--brand-dark);">Serve<span style="color:var(--brand-orange);">IQ</span></a>
+            <a href="/" class="logo"><img class="brand-logo brand-logo--footer" src="/brand/serveiq-dark-logo.png" alt="ServeIQ" /></a>
             <p style="margin-top:0.5rem;">Cloud restaurant POS and management platform with per-guest split payments, offline-first ordering, and real-time kitchen tracking.</p>
           </div>
           <div class="footer-col">
             <h4>Product</h4>
             <ul>
-              <li><a href="/features/split-payments">Split Payments</a></li>
+              <li><a href="/features/pos">Table Billing</a></li>
               <li><a href="/features/offline-mode">Offline Mode</a></li>
               <li><a href="/features/qr-menu">QR Menu & Ordering</a></li>
               <li><a href="/features/pos">POS Terminal</a></li>
