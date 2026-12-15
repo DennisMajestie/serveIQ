@@ -107,7 +107,7 @@ export class OfflineModePageComponent extends SitePageComponent {
     },
     {
       title: 'No double charges',
-      body: 'Static idempotency keys per order and per split payment mean that even if a sync retries, the backend will not process the same payment twice.',
+      body: 'Each order and payment carries its own key. If the app sends it again after a bad connection, ServeIQ knows it is the same one and records it once.',
     },
     {
       title: 'Real-time when online, reliable when offline',

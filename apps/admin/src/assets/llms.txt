@@ -1,26 +1,37 @@
-# ServeIQ — The Operating System for Modern Restaurants
+# ServeIQ
 
-**Official website:** https://serveiqhq.com
-**Product category:** Restaurant operations software (POS, KDS, inventory, staff management, analytics, payments)
-**Target market:** Restaurants in Nigeria and Africa
-**Key modules:**
-- Point of Sale — fast, reliable checkout on any device
-- Kitchen Display System (KDS) — orders land on kitchen screens in ~2.4s with timers and routing
-- Table & Floor Management — live floor plan, table ownership, tab management
-- Inventory — stock linked to real orders, caught live
-- Staff Analytics — per-waiter sales, audit trail, shift reconciliation
-- Delivery Dispatch — rider assignment, customer confirmation flow
-- Payments — Paystack, Moniepoint, OPay integration
-- Analytics — live sales, efficiency, revenue per shift
+> ServeIQ is a restaurant POS and management system made for Nigeria. It reads new orders aloud in the kitchen, keeps working without internet, and shows any cash gap at the end of a shift.
 
-**Pricing:** Free trial available; subscription plans after trial
-**Contact:** hello@serveiq.io | WhatsApp: +234 701 036 1332 | Abuja, Nigeria
-**Documentation:** https://serveiqhq.com/docs (placeholder)
-**API reference:** https://serveiqhq.com/api/docs (placeholder)
+ServeIQ suits restaurants, cafés, bars, lounges, hotels and nightclubs. It runs in the browser on phones, tablets and computers, so no special hardware is needed. It has three parts: a guest menu, a waiter and kitchen app, and an owner dashboard.
 
-**Key differentiators:**
-- No proprietary hardware required — runs on existing phones, tablets, displays
-- Real-time reconciliation: every order accounted for at shift close
-- Leakage detection: bill edits, voids, refunds, cash vs recorded sales
-- Role-based permissions with device-bound sessions
-- Offline-first architecture for unreliable networks
+## What makes it different
+
+- Spoken kitchen orders: new orders are read aloud and shown with dish photos, quantities and table numbers. Each branch switches the kitchen screen on.
+- Offline service: waiters keep taking orders and payments without internet. They are sent when the connection returns, and each is recorded once.
+- Alerts on locked phones: staff phones can ring when there is something to do, even with the app closed.
+- Cash checks: staff count the cash when a shift closes, and ServeIQ shows any amount over or short. Stock counts show differences too.
+- No guest app: guests scan a QR code to see the menu, call a waiter and follow their food in the browser.
+
+## What it does not do
+
+- Guests at a table do not place the order themselves. A waiter takes it. Takeaway guests can order from their phone for pickup or delivery.
+- It does not split one bill between guests.
+
+## Pricing (naira, before VAT)
+
+- Basic: free. Up to 5 tables and 3 staff PINs.
+- Pro: ₦35,000 a month. Adds stock, shifts and open tabs. Up to 20 tables and 15 staff PINs.
+- Enterprise: ₦100,000 a month. Adds a dashboard across branches. Up to 100 tables and 50 staff PINs.
+
+## Pages
+
+- [Home](https://serveiqhq.com/): overview, demo and common questions
+- [Pricing](https://serveiqhq.com/pricing): plans and limits
+- [POS and billing](https://serveiqhq.com/features/pos)
+- [QR menu](https://serveiqhq.com/features/qr-menu)
+- [Offline mode](https://serveiqhq.com/features/offline-mode)
+- [ServeIQ and Toast compared](https://serveiqhq.com/compare/serveiq-vs-toast)
+- [About](https://serveiqhq.com/about)
+- [Contact](https://serveiqhq.com/contact): hello@serveiq.io, WhatsApp +234 701 036 1332
+
+ServeIQ (serveiqhq.com) is not connected to ServeIQ Global, ServeHQ or ServiceIQ.

@@ -119,8 +119,8 @@ export class PosPageComponent extends SitePageComponent {
       body: 'Minimum-order thresholds, item-level and bill-level discounts. Staff get a real-time warning if a discount would push the bill below cost.',
     },
     {
-      title: 'Stock & Ingredients',
-      body: 'Track ingredient levels per item. Deduction happens automatically on order confirmation. Low-stock alerts in the dashboard.',
+      title: 'Stock tracking',
+      body: 'Set a stock level for each menu item. Each order takes from it automatically, and the dashboard marks items that are running low.',
     },
     {
       title: 'Real-Time Dashboard',

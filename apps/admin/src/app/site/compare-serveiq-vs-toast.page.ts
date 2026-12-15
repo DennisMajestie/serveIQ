@@ -17,7 +17,7 @@ interface ComparisonRow {
     <app-page-header
       eyebrow="Comparison"
       title="ServeIQ vs Toast POS"
-      subtitle="Toast is a well-known US-based restaurant POS. Here is how ServeIQ compares — especially for restaurants in Nigeria and West Africa."
+      subtitle="Toast is a well-known US-based restaurant POS. Here is how the two compare for a restaurant in Nigeria."
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Compare', url: '/' }, { label: 'ServeIQ vs Toast' }]"
     />
     <main class="compare">
@@ -42,9 +42,9 @@ interface ComparisonRow {
               </div>
               <div class="cell toast">
                 @if (row.toast === true) {
-                  <span class="no">&#10007;</span>
-                } @else if (row.toast === false) {
                   <span class="yes">&#10003;</span>
+                } @else if (row.toast === false) {
+                  <span class="no">&#10007;</span>
                 } @else {
                   <span>{{ row.toast }}</span>
                 }
@@ -57,10 +57,9 @@ interface ComparisonRow {
       <section class="bottom-line">
         <h2>The bottom line</h2>
         <p>
-          Toast is built primarily for the US market. <strong>ServeIQ is purpose-built for restaurants in Nigeria and West Africa</strong> —
-          with native Naira support, bank transfer and USSD payment settlement, offline-first reliability, and per-guest split payments
-          that work at the table without extra hardware. If you need transparent pricing without per-terminal fees or long-term contracts,
-          ServeIQ is the stronger fit.
+          Both systems take orders offline and have a QR menu. <strong>ServeIQ is made for restaurants in Nigeria.</strong>
+          Plans are priced in naira, bank transfer and USSD go on the bill, and it runs in the browser on the phones your
+          staff already have. If you want guests to order for themselves at the table, Toast offers that and ServeIQ does not yet.
         </p>
       </section>
 
@@ -117,6 +116,9 @@ interface ComparisonRow {
       }
       .cell.serveiq {
         color: var(--primary);
+      }
+      .row.head .cell {
+        color: var(--on-primary);
       }
       .yes {
         color: #16a34a;
@@ -180,17 +182,18 @@ interface ComparisonRow {
   ],
 })
 export class ServeiqVsToastPageComponent extends SitePageComponent {
+  /**
+   * Toast answers come from its public help pages (support.toasttab.com, December 2026).
+   * Where those do not say, the row says "Ask Toast".
+   */
   readonly rows: ComparisonRow[] = [
-    { feature: 'Per-guest split payment by item', serveiq: true, toast: false },
-    { feature: 'Offline-first ordering & payment', serveiq: true, toast: false },
-    { feature: 'QR code table ordering (no app)', serveiq: true, toast: 'Mobile app only' },
-    { feature: 'Guest live order tracking', serveiq: true, toast: false },
-    { feature: 'Naira (NGN) + transfer/USSD support', serveiq: true, toast: false },
-    { feature: 'Multi-branch from day one', serveiq: true, toast: 'Enterprise only' },
-    { feature: 'Kitchen department routing', serveiq: true, toast: 'Add-ons' },
-    { feature: 'Ingredient stock tracking', serveiq: true, toast: 'Add-on' },
-    { feature: 'Transparent pricing', serveiq: true, toast: false },
-    { feature: 'Per-terminal fees', serveiq: false, toast: true },
-    { feature: 'Long-term contracts', serveiq: false, toast: 'Often required' },
+    { feature: 'Takes orders without internet', serveiq: true, toast: true },
+    { feature: 'QR menu in the browser', serveiq: true, toast: true },
+    { feature: 'Guests at a table order by QR code', serveiq: 'No, takeaway only', toast: true },
+    { feature: 'Reads new orders aloud in the kitchen', serveiq: true, toast: 'Ask Toast' },
+    { feature: 'Plans priced in naira', serveiq: true, toast: 'Ask Toast' },
+    { feature: 'Records bank transfer and USSD payments', serveiq: true, toast: 'Ask Toast' },
+    { feature: 'Runs on the phones you already own', serveiq: true, toast: 'Ask Toast' },
+    { feature: 'Free plan', serveiq: 'Up to 5 tables', toast: 'Ask Toast' },
   ];
 }

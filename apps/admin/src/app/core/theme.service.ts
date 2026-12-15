@@ -1,4 +1,5 @@
-import { Injectable, signal, effect } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, effect, inject, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark';
 
@@ -6,9 +7,12 @@ const STORAGE_KEY = 'serveiq-admin-theme';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
+  /** False while the marketing pages are being built. */
+  private readonly inBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly theme = signal<Theme>(this.readInitialTheme());
 
   constructor() {
+    if (!this.inBrowser) return;
     effect(() => {
       const t = this.theme();
       document.documentElement.setAttribute('data-theme', t);
@@ -17,6 +21,7 @@ export class ThemeService {
   }
 
   private readInitialTheme(): Theme {
+    if (!this.inBrowser) return 'light';
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
     return 'light';

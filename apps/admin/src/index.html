@@ -2,33 +2,35 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <title>ServeIQ — The Operating System for Modern Restaurants</title>
+    <title>ServeIQ | Restaurant POS for Nigeria that works offline</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="index, follow" />
-    <meta name="description" content="ServeIQ connects POS, kitchen display, floor plan, inventory, and staff management into one platform. Take orders, run the kitchen, track the money — all in one system." />
+    <!-- Title, description, canonical and robots are set per page in seo-title.strategy.ts -->
+    <meta name="description" content="Restaurant POS for Nigeria. ServeIQ reads orders aloud in the kitchen, works without internet and shows any cash gap at closing. Free plan for 5 tables." />
     <meta name="theme-color" content="#A58A19" />
 
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://serveiqhq.com/" />
-    <meta property="og:title" content="ServeIQ — The Operating System for Modern Restaurants" />
-    <meta property="og:description" content="ServeIQ connects POS, kitchen display, floor plan, inventory, and staff management into one platform. Take orders, run the kitchen, track the money — all in one system." />
-    <meta property="og:image" content="https://serveiqhq.com/assets/brand/serveiq-logo.png" />
+    <meta property="og:title" content="ServeIQ | Restaurant POS for Nigeria that works offline" />
+    <meta property="og:description" content="Restaurant POS for Nigeria. ServeIQ reads orders aloud in the kitchen, works without internet and shows any cash gap at closing. Free plan for 5 tables." />
+    <meta property="og:image" content="https://serveiqhq.com/assets/brand/serveiq-share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ServeIQ. Every order heard. Every naira counted." />
+    <meta property="og:locale" content="en_NG" />
     <meta property="og:site_name" content="ServeIQ" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://serveiqhq.com/" />
-    <meta name="twitter:title" content="ServeIQ — The Operating System for Modern Restaurants" />
-    <meta name="twitter:description" content="ServeIQ connects POS, kitchen display, floor plan, inventory, and staff management into one platform." />
-    <meta name="twitter:image" content="https://serveiqhq.com/assets/brand/serveiq-logo.png" />
+    <meta name="twitter:title" content="ServeIQ | Restaurant POS for Nigeria that works offline" />
+    <meta name="twitter:description" content="Restaurant POS for Nigeria. ServeIQ reads orders aloud in the kitchen, works without internet and shows any cash gap at closing. Free plan for 5 tables." />
+    <meta name="twitter:image" content="https://serveiqhq.com/assets/brand/serveiq-share.jpg" />
 
-    <!-- Canonical -->
-    <link rel="canonical" href="https://serveiqhq.com/" />
 
     <!-- AI / LLM discovery -->
-    <link rel="alternate" type="application/llms+json" title="ServeIQ LLM Manifest" href="/llms.txt" />
+    <link rel="alternate" type="text/plain" title="ServeIQ for AI assistants" href="/llms.txt" />
     <link rel="alternate" type="application/manifest+json" title="ServeIQ Web Manifest" href="/manifest.json" />
 
     <!-- Google Search Console verification -->
@@ -50,6 +52,8 @@
     <!-- Inline Preloader Styles -->
     <style>
       #sq-preloader { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0f172a; transition: opacity 0.4s ease, visibility 0.4s ease, background 0.3s ease; }
+      /* Pages built ahead of time already show their content. */
+      body:has(app-root[ng-server-context]) #sq-preloader { display: none; }
       #sq-preloader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
       .sq-preloader-logo { width: 140px; height: 140px; animation: sq-logo-pulse 2s ease-in-out infinite; position: relative; }
       .sq-preloader-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }

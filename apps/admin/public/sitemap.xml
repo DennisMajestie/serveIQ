@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://serveiqhq.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://serveiqhq.com/register</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://serveiqhq.com/login</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://serveiqhq.com/pricing</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://serveiqhq.com/contact</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://serveiqhq.com/privacy</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://serveiqhq.com/terms</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://serveiqhq.com/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/pricing</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/features/pos</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/features/qr-menu</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/features/offline-mode</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/compare/serveiq-vs-toast</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/about</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/contact</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/register</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/login</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/privacy</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://serveiqhq.com/terms</loc><lastmod>2026-12-15</lastmod></url>
 </urlset>

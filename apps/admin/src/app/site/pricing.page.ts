@@ -210,7 +210,7 @@ export class PricingPageComponent extends SitePageComponent {
       highlighted: true,
       features: [
         'Everything in Basic',
-        'Recipe-level inventory & suppliers',
+        'Stock tracking & suppliers',
         'Open tabs — trusted customer credit',
         'Shifts with cash handoff',
         'Full analytics & staff performance',

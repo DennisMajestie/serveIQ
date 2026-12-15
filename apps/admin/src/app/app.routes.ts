@@ -8,10 +8,17 @@ import { AdminWaiterCallsComponent } from './admin/waiter-calls/admin-waiter-cal
 export const appRoutes: Route[] = [
   {
     path: '',
+    title: 'ServeIQ | Restaurant POS for Nigeria that works offline',
+    data: {
+      description:
+        'Restaurant POS for Nigeria. ServeIQ reads orders aloud in the kitchen, works without internet and shows any cash gap at closing. Free plan for 5 tables.',
+    },
     loadComponent: () => import('./landing/landing.component').then(m => m.LandingComponent)
   },
   {
     path: 'login',
+    title: 'Log in | ServeIQ',
+    data: { description: 'Log in to your ServeIQ dashboard.' },
     loadComponent: () => import('./login/login.component').then(m => m.LoginComponent)
   },
   {
@@ -287,6 +294,8 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'register',
+    title: 'Start your free trial | ServeIQ',
+    data: { description: 'Create a ServeIQ account for your restaurant. The Basic plan is free for up to 5 tables and 3 staff PINs.' },
     loadComponent: () => import('./register/register-business.component').then(m => m.RegisterBusinessComponent)
   },
   {
@@ -307,46 +316,103 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'privacy',
+    title: 'Privacy policy | ServeIQ',
+    data: {
+      description:
+        'How ServeIQ collects, uses and protects the information of restaurants, staff and guests.',
+    },
     loadComponent: () => import('./site/privacy.page').then(m => m.PrivacyPageComponent)
   },
   {
     path: 'terms',
+    title: 'Terms of service | ServeIQ',
+    data: {
+      description:
+        'The terms for using ServeIQ, including plans, payments and responsibilities.',
+    },
     loadComponent: () => import('./site/terms.page').then(m => m.TermsPageComponent)
   },
   {
     path: 'contact',
+    title: 'Contact ServeIQ | WhatsApp and email',
+    data: {
+      description:
+        'Talk to the ServeIQ team about your restaurant. Message us on WhatsApp or send an email, Monday to Saturday, 8am to 6pm.',
+    },
     loadComponent: () => import('./site/contact.page').then(m => m.ContactPageComponent)
   },
   {
     path: 'pricing',
+    title: 'ServeIQ pricing | Free plan, Pro at ₦35,000 a month',
+    data: {
+      description:
+        'ServeIQ plans in naira. Basic is free for 5 tables and 3 staff PINs. Pro is ₦35,000 a month with stock and shifts. Enterprise is ₦100,000 a month.',
+    },
     loadComponent: () => import('./site/pricing.page').then(m => m.PricingPageComponent)
   },
   {
     path: 'about',
+    title: 'About ServeIQ | Restaurant software made in Nigeria',
+    data: {
+      description:
+        'ServeIQ is a Nigerian company building one system for the floor, the kitchen and the books of restaurants, bars, hotels and nightclubs.',
+    },
     loadComponent: () => import('./site/about.page').then(m => m.AboutPageComponent)
   },
   {
     path: 'features/split-payments',
+    title: 'Split payments | ServeIQ',
+    data: {
+      description:
+        'How a restaurant bill can be shared between guests.',
+      noindex: true,
+    },
     loadComponent: () => import('./site/features-split-payments.page').then(m => m.SplitPaymentsPageComponent)
   },
   {
     path: 'features/qr-menu',
+    title: 'QR menu for restaurants | ServeIQ',
+    data: {
+      description:
+        'A QR menu that opens in the browser, with photos, prices and sold-out marks. Guests call a waiter, follow their food and order takeaway. No app needed.',
+    },
     loadComponent: () => import('./site/features-qr-menu.page').then(m => m.QrMenuPageComponent)
   },
   {
     path: 'features/pos',
+    title: 'Restaurant POS and billing | ServeIQ',
+    data: {
+      description:
+        'Take orders by table, send each dish to its station, and record cash, card, transfer or USSD on the right bill. Runs on phones you already have.',
+    },
     loadComponent: () => import('./site/features-pos.page').then(m => m.PosPageComponent)
   },
   {
     path: 'features/offline-mode',
+    title: 'Restaurant POS that works offline | ServeIQ',
+    data: {
+      description:
+        'When the internet drops, waiters keep taking orders and payments. ServeIQ saves them on the phone and sends them once the connection returns.',
+    },
     loadComponent: () => import('./site/features-offline-mode.page').then(m => m.OfflineModePageComponent)
   },
   {
     path: 'compare/serveiq-vs-toast',
+    title: 'ServeIQ vs Toast for restaurants in Nigeria',
+    data: {
+      description:
+        'Compare ServeIQ and Toast on offline orders, QR menus, naira pricing, and bank transfer and USSD payments.',
+    },
     loadComponent: () => import('./site/compare-serveiq-vs-toast.page').then(m => m.ServeiqVsToastPageComponent)
   },
   {
     path: 'learn/bill-splitting-guide',
+    title: 'How to split a restaurant bill | ServeIQ',
+    data: {
+      description:
+        'Seven ways to split a restaurant bill, and when each one works best.',
+      noindex: true,
+    },
     loadComponent: () => import('./site/learn-bill-splitting-guide.page').then(m => m.BillSplittingGuidePageComponent)
   }
 ];

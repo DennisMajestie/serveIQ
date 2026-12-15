@@ -50,6 +50,9 @@
             }
           ],
           "outputHashing": "all",
+          "outputMode": "static",
+          "server": "apps/admin/src/main.server.ts",
+          "ssr": true,
           "optimization": {
             "fonts": false
           }
