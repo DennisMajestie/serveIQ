@@ -47,3 +47,11 @@ main {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+app-special-request {
+  --request-accent: #4be277;
+  --request-on-accent: #003915;
+  --request-field: rgba(255, 255, 255, 0.05);
+  --request-line: rgba(255, 255, 255, 0.25);
+  --request-tap: 56px;
+}

@@ -119,7 +119,8 @@
         </div>
 
         <div class="review-list">
-          @for (item of selectedItems; track item.id + (item.selectedPortionId ?? '')) {
+          @for (item of selectedItems; track item.lineId) {
+            <div class="review-line">
             <div class="review-row">
               <div class="review-item-info">
                 <p class="review-item-name">{{ item.name }}</p>
@@ -131,6 +132,10 @@
                 </div>
               </div>
               <span class="review-line-total">₦{{ getLineTotal(item).toLocaleString() }}</span>
+            </div>
+            <app-special-request class="review-request" [dish]="item.name" [notes]="item.notes" [choices]="requestChoices(item)"
+              [plates]="item.qty" [maxPlates]="maxPlates(item)"
+              (notesChange)="setNotes(item, $event)" (platesChange)="setPlates(item, $event)" (closed)="tidyLines()" />
             </div>
           }
           <div class="review-total-row">

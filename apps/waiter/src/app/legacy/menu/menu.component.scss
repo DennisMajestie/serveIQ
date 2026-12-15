@@ -515,13 +515,25 @@
   flex: 1;
 }
 
+.review-line {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
 .review-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--outline-variant);
+}
+
+.review-request {
+  --request-accent: var(--primary);
+  --request-on-accent: var(--on-primary);
+  --request-field: var(--background);
+  --request-line: var(--outline);
+  --request-tap: 56px;
+  color: var(--on-surface);
 }
 
 .review-item-name {

@@ -6,12 +6,14 @@ import { CartService } from '../services/cart.service';
 import { CustomerApiService } from '../services/customer-api.service';
 import { CallWaiterComponent } from '../call-waiter/call-waiter.component';
 import { showApiErrorToast } from '@serveiq/shared/data-access';
+import { requestChoices } from '@serveiq/shared/models';
+import { SpecialRequestComponent } from '@serveiq/shared/ui';
 import { friendlyError, httpStatus } from '../shared/guest';
 
 @Component({
   selector: 'app-cart-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CallWaiterComponent, SpecialRequestComponent],
   templateUrl: './cart-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cart-page.component.scss'],
@@ -20,6 +22,8 @@ export class CartPageComponent {
   cartService = inject(CartService);
   private api = inject(CustomerApiService);
   private router = inject(Router);
+
+  protected readonly requestChoices = requestChoices;
 
   placing = false;
   placed = false;

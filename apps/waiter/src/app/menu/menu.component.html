@@ -221,8 +221,9 @@
               }
             </div>
           }
-          @for (item of selectedItems; track item.id + (item.selectedPortionId ?? '')) {
-            <div class="flex items-center justify-between gap-3 py-3 border-b border-white/5">
+          @for (item of selectedItems; track item.lineId) {
+            <div class="py-3 border-b border-white/5">
+            <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-[16px] leading-[1.5] text-[#dce1fb] truncate" style="font-family:'Inter',sans-serif">{{ item.name }}</p>
                 <div class="flex items-center gap-2 mt-0.5">
@@ -235,6 +236,10 @@
               <div class="text-right flex-shrink-0 ml-2">
                 <p class="text-[16px] leading-none font-semibold text-[#dce1fb]" style="font-family:'Space Grotesk',sans-serif">{{ formatAmount(getLineTotal(item)) }}</p>
               </div>
+            </div>
+            <app-special-request class="text-[#dce1fb]" [dish]="item.name" [notes]="item.notes" [choices]="requestChoices(item)"
+              [plates]="item.qty" [maxPlates]="maxPlates(item)"
+              (notesChange)="setNotes(item, $event)" (platesChange)="setPlates(item, $event)" (closed)="tidyLines()" />
             </div>
           }
           <div class="flex items-center justify-between pt-4">

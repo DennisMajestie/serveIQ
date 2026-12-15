@@ -232,8 +232,8 @@ export class MenuPageComponent implements OnInit {
     if (menu.brandAccentColor) root.style.setProperty('--accent', menu.brandAccentColor);
   }
 
-  addToCart(item: { id: string; name: string; priceKobo: number }) {
-    this.cartService.addItem(item.id, item.name, item.priceKobo);
+  addToCart(item: { id: string; name: string; priceKobo: number; category?: string }) {
+    this.cartService.addItem(item.id, item.name, item.priceKobo, item.category);
     this.addedItemId.set(item.id);
     setTimeout(() => this.addedItemId.set(null), 800);
   }

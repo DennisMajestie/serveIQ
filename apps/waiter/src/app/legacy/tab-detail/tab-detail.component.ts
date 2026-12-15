@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } 
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TabsApiService, OrdersApiService, TablesApiService, MenuApiService, ENVIRONMENT_CONFIG, showApiErrorToast } from '@serveiq/shared/data-access';
-import { Tab, OrderItem, Table, MenuItem, resolveImageUrl } from '@serveiq/shared/models';
+import { Tab, OrderItem, Table, MenuItem, escapeHtml, resolveImageUrl } from '@serveiq/shared/models';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -55,7 +55,7 @@ export class LegacyTabDetailComponent implements OnInit {
   private readRouterStateOnce() {
     if (this.orderPosted) return;
 
-    const state = history.state as { selectedItems?: Array<{ id: string; name: string; qty: number; selectedPortionId?: string; portionName?: string; portionPrice?: number; price: number }> } | undefined;
+    const state = history.state as { selectedItems?: Array<{ id: string; name: string; qty: number; selectedPortionId?: string; portionName?: string; portionPrice?: number; notes?: string; price: number }> } | undefined;
     if (state?.selectedItems?.length) {
       this.orderPosted = true;
       this.addItemsFromMenu(state.selectedItems);
@@ -159,7 +159,7 @@ export class LegacyTabDetailComponent implements OnInit {
           ${item.notes ? `
           <div style="padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.06);">
             <div style="color: #888; margin-bottom: 4px;">Notes</div>
-            <div style="color: #fff;">${item.notes}</div>
+            <div style="color: #fff;">${escapeHtml(item.notes)}</div>
           </div>` : ''}
         </div>
       `,
@@ -193,11 +193,11 @@ export class LegacyTabDetailComponent implements OnInit {
     });
   }
 
-  private addItemsFromMenu(selectedItems: Array<{ id: string; name: string; qty: number; selectedPortionId?: string; portionName?: string; portionPrice?: number; price: number }>) {
+  private addItemsFromMenu(selectedItems: Array<{ id: string; name: string; qty: number; selectedPortionId?: string; portionName?: string; portionPrice?: number; notes?: string; price: number }>) {
     const orderItems = selectedItems.map(item => ({
       menu_item_id: item.id,
       quantity: item.qty,
-      notes: item.portionName ? `Portion: ${item.portionName}` : ''
+      notes: [item.portionName ? `Portion: ${item.portionName}` : '', item.notes].filter(Boolean).join(', ')
     }));
     this.orderService.addItems(this.tabId(), orderItems).subscribe({
       next: (response) => {

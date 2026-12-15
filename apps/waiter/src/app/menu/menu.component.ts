@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MenuApiService, TablesApiService, TabsApiService, ENVIRONMENT_CONFIG, OfflineCacheService, BranchesApiService, DepartmentsApiService } from '@serveiq/shared/data-access';
-import { MenuItem, Table, Tab, resolveImageUrl, normalizeCategory, groupCategoryNames } from '@serveiq/shared/models';
+import { MenuItem, Table, Tab, resolveImageUrl, normalizeCategory, groupCategoryNames, DishLine, joinSameLines, newLineId, platesAvailable, requestChoices, setLineNotes, setRequestPlates } from '@serveiq/shared/models';
+import { SpecialRequestComponent } from '@serveiq/shared/ui';
 import { CurrencyContextService } from '../services/currency-context.service';
 import { OfflineDataService } from '../services/offline-data.service';
 import Swal from 'sweetalert2';
@@ -23,8 +24,7 @@ interface LocalMenuItem {
   prepTimeSeconds?: number;
 }
 
-interface CartItem extends LocalMenuItem {
-  qty: number;
+interface CartItem extends LocalMenuItem, DishLine {
   selectedPortionId?: string;
   portionName?: string;
   portionPrice?: number;
@@ -33,7 +33,7 @@ interface CartItem extends LocalMenuItem {
 @Component({
   selector: 'app-menu',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SpecialRequestComponent],
   templateUrl: './menu.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./menu.component.scss']
@@ -186,7 +186,7 @@ export class MenuComponent implements OnInit {
   }
 
   getItemQty(itemId: string): number {
-    return this.selectedItems.find(i => i.id === itemId)?.qty ?? 0;
+    return this.selectedItems.reduce((sum, i) => (i.id === itemId ? sum + i.qty : sum), 0);
   }
 
   getSelectedPortion(itemId: string): string {
@@ -211,21 +211,46 @@ export class MenuComponent implements OnInit {
     const pid = item.portions ? this.getSelectedPortion(item.id) : undefined;
     const portion = item.portions?.find(p => p.id === pid);
     const key = item.id + (pid ? `-${pid}` : '');
-    const existing = this.selectedItems.find(i => (i.id + (i.selectedPortionId ? `-${i.selectedPortionId}` : '')) === key);
+    // A new plate never inherits another plate's "no onions".
+    const existing = this.selectedItems.find(i => this.dishKey(i) === key && !i.notes);
     if (existing) {
       existing.qty++;
     } else {
-      this.selectedItems.push({ ...item, qty: 1, selectedPortionId: pid, portionName: portion?.name, portionPrice: portion?.price });
+      this.selectedItems.push({ ...item, lineId: newLineId(), qty: 1, selectedPortionId: pid, portionName: portion?.name, portionPrice: portion?.price });
     }
   }
 
   removeFromSelection(itemId: string, portionId?: string) {
     const key = itemId + (portionId ? `-${portionId}` : '');
-    const idx = this.selectedItems.findIndex(i => (i.id + (i.selectedPortionId ? `-${i.selectedPortionId}` : '')) === key);
+    const plain = this.selectedItems.findIndex(i => this.dishKey(i) === key && !i.notes);
+    const idx = plain !== -1 ? plain : this.selectedItems.findIndex(i => this.dishKey(i) === key);
     if (idx !== -1) {
       this.selectedItems[idx].qty--;
       if (this.selectedItems[idx].qty <= 0) this.selectedItems.splice(idx, 1);
     }
+  }
+
+  private readonly dishKey = (line: CartItem) =>
+    line.id + (line.selectedPortionId ? `-${line.selectedPortionId}` : '');
+
+  requestChoices(item: CartItem) {
+    return requestChoices(item.category, true);
+  }
+
+  setNotes(item: CartItem, notes: string) {
+    this.selectedItems = setLineNotes(this.selectedItems, item.lineId, notes);
+  }
+
+  maxPlates(item: CartItem): number {
+    return platesAvailable(this.selectedItems, item, this.dishKey);
+  }
+
+  setPlates(item: CartItem, plates: number) {
+    this.selectedItems = setRequestPlates(this.selectedItems, item.lineId, plates, this.dishKey);
+  }
+
+  tidyLines() {
+    this.selectedItems = joinSameLines(this.selectedItems, this.dishKey);
   }
 
   selectCategory(category: string) {
@@ -250,6 +275,7 @@ export class MenuComponent implements OnInit {
       return;
     }
     this.showReview.set(false);
+    this.tidyLines();
     const targetId = this.tabId || this.tableId;
     if (targetId) {
       const items = this.selectedItems.map(i => ({

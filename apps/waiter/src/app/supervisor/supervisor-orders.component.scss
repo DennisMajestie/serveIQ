@@ -515,6 +515,14 @@
   background: var(--bg-item-tag);
   color: var(--text-primary);
 }
+.item-request {
+  margin: 8px 0 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
 .item-tag.more { background: transparent; color: var(--text-secondary); font-style: italic; }
 
 .order-actions { display: flex; gap: 8px; }

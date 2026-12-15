@@ -170,7 +170,7 @@
                     <div class="min-w-0">
                       <h4 class="text-[18px] leading-[1.6] text-[#dce1fb] truncate" style="font-family:'Inter',sans-serif">{{ getItemName(item) || 'Unknown Item' }}</h4>
                       @if (item.notes) {
-                        <p class="text-[12px] leading-none font-medium text-[#bccbb9] truncate" style="font-family:'Inter',sans-serif">{{ item.notes }}</p>
+                        <p class="text-[14px] leading-snug font-semibold text-[#dce1fb] break-words" style="font-family:'Inter',sans-serif">{{ item.notes }}</p>
                       }
                       <div class="flex items-center gap-2 mt-1.5">
                         <span class="status-badge {{ getStatusClass(item) }}">{{ getStatusLabel(item) }}</span>

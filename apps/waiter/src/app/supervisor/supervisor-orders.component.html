@@ -185,6 +185,11 @@
                         <span class="item-tag more">+{{ group.items.length - 4 }} more</span>
                       }
                     </div>
+                    @for (item of group.items; track item.id) {
+                      @if (item.notes) {
+                        <p class="item-request"><b>{{ item.quantity }} {{ item.menuItemName }}:</b> {{ item.notes }}</p>
+                      }
+                    }
                   </div>
                 </div>
                 @if (getGroupProgress(group); as progress) {
@@ -264,6 +269,11 @@
                         <span class="item-tag more">+{{ group.items.length - 3 }} more</span>
                       }
                     </div>
+                    @for (item of group.items; track item.id) {
+                      @if (item.notes) {
+                        <p class="item-request"><b>{{ item.quantity }} {{ item.menuItemName }}:</b> {{ item.notes }}</p>
+                      }
+                    }
                   </div>
                 </div>
                 <div class="order-actions">
@@ -319,6 +329,11 @@
                         <span class="item-tag more">+{{ group.items.length - 3 }} more</span>
                       }
                     </div>
+                    @for (item of group.items; track item.id) {
+                      @if (item.notes) {
+                        <p class="item-request"><b>{{ item.quantity }} {{ item.menuItemName }}:</b> {{ item.notes }}</p>
+                      }
+                    }
                   </div>
                 </div>
                 @if (getGroupProgress(group); as progress) {

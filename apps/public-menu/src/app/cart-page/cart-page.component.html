@@ -84,19 +84,25 @@
 
     <!-- Items -->
     <section class="cart-items">
-      @for (item of cartService.items(); track item.menuItemId) {
+      @for (item of cartService.items(); track item.lineId) {
         <div class="cart-item">
           <div class="item-details">
             <span class="item-name">{{ item.name }}</span>
             <span class="item-price">{{ cartService.formatKobo(item.priceKobo) }}</span>
           </div>
           <div class="item-controls">
-            <button (click)="cartService.updateQuantity(item.menuItemId, item.quantity - 1)" class="qty-btn">−</button>
+            <button (click)="cartService.updateQuantity(item.lineId, item.quantity - 1)" class="qty-btn">−</button>
             <span class="qty-value">{{ item.quantity }}</span>
-            <button (click)="cartService.updateQuantity(item.menuItemId, item.quantity + 1)" class="qty-btn">+</button>
+            <button (click)="cartService.updateQuantity(item.lineId, item.quantity + 1)" class="qty-btn">+</button>
             <span class="line-total">{{ cartService.formatKobo(item.priceKobo * item.quantity) }}</span>
-            <button (click)="cartService.removeItem(item.menuItemId)" class="remove-btn" title="Remove item">✕</button>
-    </div>
+            <button (click)="cartService.removeItem(item.lineId)" class="remove-btn" title="Remove item">✕</button>
+          </div>
+          <app-special-request [dish]="item.name" [notes]="item.notes" [choices]="requestChoices(item.category)"
+            [plates]="item.quantity" [maxPlates]="cartService.maxPlates(item.lineId)"
+            (notesChange)="cartService.setNotes(item.lineId, $event)"
+            (platesChange)="cartService.setPlates(item.lineId, $event)" (closed)="cartService.tidyLines()">
+            <p class="request-hint">Serious allergy? Please call the restaurant as well.</p>
+          </app-special-request>
   </div>
 }
 <app-call-waiter></app-call-waiter>
@@ -212,9 +218,9 @@
       </p>
 
       <div class="confirm-items">
-        @for (item of cartService.items(); track item.menuItemId) {
+        @for (item of cartService.items(); track item.lineId) {
           <div class="confirm-item">
-            <span class="confirm-name">{{ item.name }} <em>×{{ item.quantity }}</em></span>
+            <span class="confirm-name">{{ item.name }} <em>×{{ item.quantity }}</em>@if (item.notes) {<small class="confirm-request">{{ item.notes }}</small>}</span>
             <span class="confirm-price">{{ cartService.formatKobo(item.priceKobo * item.quantity) }}</span>
           </div>
         }
