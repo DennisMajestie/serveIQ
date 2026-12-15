@@ -1054,6 +1054,7 @@ export interface OrderGroupItem {
   acceptedByName?: string;
   timerStartedAt?: string;
   timerEndsAt?: string;
+  estimatedPreparationTimeSeconds?: number | null;
   trackingCode?: string;
   declineReason?: string;
   createdAt?: string;
