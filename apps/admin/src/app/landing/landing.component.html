@@ -1,557 +1,598 @@
-<header class="landing-header" id="home">
-  <nav class="nav-container">
-    <a class="nav-brand" routerLink="/">
-      <img class="logo-img" [src]="theme() === 'dark' ? 'assets/brand/serveiq-dark-logo.png' : 'assets/brand/serveiq-logo.png'" alt="ServeIQ" />
-    </a>
-    <div class="nav-links" [class.open]="mobileMenuOpen">
-      @for (link of navLinks; track link.href) {
-        <a class="nav-link" [class.active]="isActive(link.href)" [attr.href]="link.href" (click)="closeMobileMenu()">{{ link.label }}</a>
-      }
-    </div>
-    <div class="nav-actions">
-      <button class="theme-toggle" (click)="toggleTheme()" [attr.aria-label]="theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
-        <span class="material-symbols-outlined">{{ theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
-      </button>
-    </div>
-    <div class="nav-actions-mobile">
-      <button class="theme-toggle" (click)="toggleTheme()" [attr.aria-label]="theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
-        <span class="material-symbols-outlined">{{ theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
-      </button>
-    </div>
-    <button
-      class="nav-toggle"
-      [attr.aria-label]="mobileMenuOpen ? 'Close menu' : 'Open menu'"
-      [attr.aria-expanded]="mobileMenuOpen"
-      (click)="toggleMobileMenu()"
-    >
-      <span class="material-symbols-outlined">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
-    </button>
-  </nav>
-</header>
+<div class="si-page" id="top">
+  <div class="si-progress" aria-hidden="true"></div>
 
-<main>
-  <!-- Hero -->
-  <section class="hero">
-    <div class="hero-slides" aria-hidden="true">
-      @for (img of heroSlides; track img.url; let i = $index) {
-        <div class="hero-slide" [class.active]="heroSlide() === i" [style.background-image]="'url(' + img.url + ')'" [style.background-position]="img.position"></div>
-      }
-    </div>
-    <div class="hero-overlay" aria-hidden="true"></div>
-    <div class="hero-container">
-      <div class="hero-content">
-        <div class="hero-badge">
-          <span class="material-symbols-outlined">sensors</span>
-          <span>{{ heroBadge }}</span>
-        </div>
-        <h1 class="hero-title">
-          {{ heroTitleLead }}
-          <span class="text-gradient">{{ heroTitleAccent }}</span>
-        </h1>
-        <p class="hero-desc">{{ heroDesc }}</p>
-        <div class="hero-actions">
-          <a routerLink="/register" class="btn btn-primary">Free Trial</a>
-          <a routerLink="/login" class="btn btn-outline">Log In</a>
-        </div>
-        <div class="hero-proof">
-          <div class="proof-row">
-            <div class="stars">
-              <span class="material-symbols-outlined">star</span>
-              <span class="material-symbols-outlined">star</span>
-              <span class="material-symbols-outlined">star</span>
-              <span class="material-symbols-outlined">star</span>
-              <span class="material-symbols-outlined">star</span>
-            </div>
-            <div class="avatar-stack">
-              <div class="avatar av-1"></div>
-              <div class="avatar av-2"></div>
-              <div class="avatar av-3"></div>
-              <div class="avatar av-4"></div>
-              <div class="avatar-count">+50</div>
-            </div>
-          </div>
-          <span class="proof-text">{{ heroProof }}</span>
-        </div>
-      </div>
-      <div class="hero-visual">
-        <div class="hero-panel-wrap">
-          <div class="ops-panel">
-            <div class="ops-header">
-              <span class="ops-title">
-                <span class="material-symbols-outlined">dashboard_customize</span>
-              </span>
-              <span class="ops-live"><span class="live-dot"></span>LIVE</span>
-            </div>
-            <div class="ops-kpis">
-              <div class="ops-kpi">
-                <span class="ops-kpi-label">Sales today</span>
-                <span class="ops-kpi-value">₦284,500</span>
-              </div>
-              <div class="ops-kpi">
-                <span class="ops-kpi-label">Open orders</span>
-                <span class="ops-kpi-value">23</span>
-              </div>
-              <div class="ops-kpi">
-                <span class="ops-kpi-label">Efficiency</span>
-                <span class="ops-kpi-value">94%</span>
-              </div>
-            </div>
-            <div class="ops-floor">
-              <span class="ops-floor-label">Floor plan · 12 tables</span>
-              <div class="ops-floor-grid">
-                @for (tile of floorTiles; track tile; let i = $index) {
-                  <div class="ops-table" [class.active]="tile" [class.occupied]="!tile">
-                    <span>#{{ i + 1 }}</span>
-                  </div>
-                }
-              </div>
-            </div>
-            <div class="ops-orders">
-              <div class="ops-order">
-                <span class="ops-order-table">T4</span>
-                <span class="ops-order-items">3 items</span>
-                <span class="ops-order-amount">₦9,300</span>
-                <span class="ops-order-status ok">Paid</span>
-              </div>
-              <div class="ops-order">
-                <span class="ops-order-table">T7</span>
-                <span class="ops-order-items">2 items</span>
-                <span class="ops-order-amount">₦3,600</span>
-                <span class="ops-order-status warn">Cooking</span>
-              </div>
-              <div class="ops-order">
-                <span class="ops-order-table">T2</span>
-                <span class="ops-order-items">4 items</span>
-                <span class="ops-order-amount">₦18,200</span>
-                <span class="ops-order-status ok">Paid</span>
-              </div>
-            </div>
-          </div>
-          <div class="hero-panel-badge">
-            <span class="material-symbols-outlined">verified</span>
-            <span>Every order accounted for</span>
-          </div>
-        </div>
+  <header class="si-header">
+    <div class="si-wrap si-header__inner">
+      <a href="/" class="si-brand" (click)="jump($event, 'top')">
+        <img class="si-logo" src="/assets/brand/serveiq-logo.png" width="64" height="64" alt="ServeIQ home" />
+      </a>
+      <nav class="si-nav" id="si-nav" [class.is-open]="menuOpen()" aria-label="Main navigation">
+        @for (n of nav; track n.id) {
+          <a [href]="'/#' + n.id" (click)="jump($event, n.id)">{{ n.label }}</a>
+        }
+        <a routerLink="/pricing">Pricing</a>
+        <a routerLink="/login">Log in</a>
+      </nav>
+      <div class="si-header__cta">
+        <a routerLink="/register" class="si-btn si-btn--dark si-btn--sm">Start free trial</a>
+        <button
+          type="button"
+          class="si-menu-btn"
+          aria-controls="si-nav"
+          [attr.aria-expanded]="menuOpen()"
+          [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+          (click)="menuOpen.set(!menuOpen())"
+        >
+          <app-landing-icon [path]="menuOpen() ? icons.close : icons.menu" [size]="22" />
+        </button>
       </div>
     </div>
-  </section>
+  </header>
 
-  <!-- Stats -->
-  <section class="stats-bar">
-    <div class="stats-grid">
-      @for (stat of stats; track stat.label) {
-        <div class="stat-item">
-          <span class="stat-value">{{ stat.value }}</span>
-          <p class="stat-label">{{ stat.label }}</p>
-        </div>
-      }
-    </div>
-  </section>
-
-  <!-- Modules -->
-  <section class="top-list" id="modules">
-    <div class="section-head">
-      <span class="section-eyebrow">Modules</span>
-      <h2 class="section-title">Everything the restaurant runs on</h2>
-      <p class="section-desc">Take orders, run the kitchen, track the money — one platform.</p>
-    </div>
-    <div class="dishes-grid">
-      @for (module of modules; track module.name) {
-        <article class="module-card">
-          <div class="module-visual">
-            <img class="module-img" [src]="module.image" [alt]="module.name + ' screenshot'" loading="lazy" />
-            <div class="module-icon-tile">
-              <span class="material-symbols-outlined">{{ module.icon }}</span>
-            </div>
-          </div>
-          <div class="module-body">
-            <div class="module-metric">
-              <span class="module-metric-value">{{ module.metric }}</span>
-              <span class="module-metric-label">{{ module.metricLabel }}</span>
-            </div>
-            <h3 class="module-name">{{ module.name }}</h3>
-            <p class="module-desc">{{ module.desc }}</p>
-            <div class="module-foot">
-              <span class="module-tag">{{ module.tag }}</span>
-            </div>
-          </div>
-        </article>
-      }
-    </div>
-  </section>
-
-  <!-- Marketing Features -->
-  <section class="marketing-features">
-    <div class="section-head">
-      <span class="section-eyebrow">Features</span>
-      <h2 class="section-title">Everything your restaurant needs</h2>
-      <p class="section-desc">The guest-facing tools that turn a table into a smooth, modern experience.</p>
-    </div>
-    <div class="marketing-features-grid">
-      @for (mf of marketingFeatures; track mf.href) {
-        <a class="marketing-feature-card" [routerLink]="mf.href">
-          <span class="marketing-feature-icon">
-            <span class="material-symbols-outlined">{{ mf.icon }}</span>
-          </span>
-          <h3 class="marketing-feature-title">{{ mf.title }}</h3>
-          <p class="marketing-feature-desc">{{ mf.desc }}</p>
-        </a>
-      }
-    </div>
-  </section>
-
-  <!-- Payment Partners -->
-  <section class="partners">
-    <div class="partners-head">
-      <span class="section-eyebrow">Payments</span>
-      <h2 class="partners-title">Settle through partners your customers already trust</h2>
-    </div>
-    <div class="partners-row">
-      @for (partner of paymentPartners; track partner.name) {
-        <div class="partner-card">
-          <img [src]="partner.image" [alt]="partner.name + ' logo'" loading="lazy" />
-        </div>
-      }
-    </div>
-  </section>
-
-  <!-- Restaurants -->
-  @if (restaurantsLoaded() && restaurants.length) {
-    <section class="restaurants">
-      <div class="section-head">
-        <span class="section-eyebrow">Restaurants on ServeIQ</span>
-        <h2 class="section-title">Powering kitchens across the country</h2>
-        <p class="section-desc">Real operators, real floors — running every shift on ServeIQ.</p>
+  <main>
+    <!-- Hero -->
+    <section class="si-hero">
+      <div class="si-hero-badge" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <defs><path id="siBadgeCircle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs>
+          <text><textPath href="#siBadgeCircle">QR MENUS · KITCHEN TICKETS · LIVE FLOOR PLAN · </textPath></text>
+        </svg>
+        <span class="si-hero-badge__core">FREE<br />PLAN</span>
       </div>
-      <div class="carousel">
-        <div class="carousel-window">
-          <div
-            class="carousel-track"
-            [style.transform]="carouselTransform()"
-            (mouseenter)="pauseAutoplay()"
-            (mouseleave)="resumeAutoplay()"
-          >
-            @for (restaurant of restaurants; track restaurant.id) {
-              <article
-                class="restaurant-card"
-                [style.flex]="'0 0 calc((100% - ' + (itemsPerView() - 1) * 24 + 'px) / ' + itemsPerView() + ')'"
-                [style.--card-accent]="restaurant.brandPrimaryColor || 'var(--primary)'"
-                [style.background-image]="restaurant.logoUrl ? 'url(' + restaurant.logoUrl + ')' : null"
-              >
-                <div class="card-overlay"></div>
-                <div class="card-top">
-                  <div class="card-chip"></div>
-                  <span class="card-badge">{{ restaurant.branchCount }} branch{{ restaurant.branchCount === 1 ? '' : 'es' }}</span>
-                </div>
-                <div class="card-bottom">
-                  <h3 class="card-name">{{ restaurant.name }}</h3>
-                  <p class="card-meta">{{ restaurant.type | titlecase }} · {{ restaurant.address || 'Africa' }}</p>
-                </div>
-              </article>
-            }
+
+      <div class="si-wrap si-hero__inner">
+        <div class="si-hero-copy">
+          <div class="si-social">
+            <span>The restaurant POS made for Africa and the world</span>
+            <a href="/#demo" class="si-social__btn" (click)="jump($event, 'demo')">Try the live demo →</a>
+          </div>
+          <h1 class="si-display si-hero-title">
+            Every order heard.&ngsp;<br />
+            <span class="si-grad-hero">Every naira counted.</span>
+          </h1>
+          <p class="si-lead">ServeIQ reads orders aloud in the kitchen, keeps working without internet, and shows any cash gap before you close.</p>
+          <div class="si-actions si-store-actions">
+            <a href="/#demo" class="si-store" (click)="jump($event, 'demo')">
+              <app-landing-icon [path]="icons.play" [size]="22" />
+              <span><small>Explore it</small><b>Live demo</b></span>
+            </a>
+            <a routerLink="/register" class="si-store">
+              <app-landing-icon [path]="icons.check" [size]="22" />
+              <span><small>Get started</small><b>Free trial</b></span>
+            </a>
           </div>
         </div>
-        <div class="carousel-controls">
-          <button class="carousel-arrow" (click)="prevRestaurants()" aria-label="Previous restaurants">
-            <span class="material-symbols-outlined">chevron_left</span>
-          </button>
-          <div class="carousel-dots">
-            @for (dot of carouselDots(); track dot) {
-              <button
-                class="carousel-dot"
-                [class.active]="carouselIndex() === dot"
-                (click)="goToRestaurant(dot)"
-                [attr.aria-label]="'Go to slide ' + (dot + 1)"
-              ></button>
-            }
+
+        <div class="si-hero-stage">
+          <span class="si-arc" aria-hidden="true"></span>
+          <div class="si-phone si-phone--shot si-phone--left si-hero-device-left">
+            <img class="si-phone-shot" src="/assets/landing/phone-menu.webp" width="480" height="720" alt="" />
           </div>
-          <button class="carousel-arrow" (click)="nextRestaurants()" aria-label="Next restaurants">
-            <span class="material-symbols-outlined">chevron_right</span>
-          </button>
+          <div class="si-phone si-phone--shot si-phone--center si-hero-device-center">
+            <img
+              class="si-phone-shot"
+              src="/assets/landing/phone-dashboard.webp"
+              width="640"
+              height="960"
+              fetchpriority="high"
+              alt="The ServeIQ dashboard on a phone, with today’s revenue, orders and tables"
+            />
+          </div>
+          <div class="si-phone si-phone--shot si-phone--right si-hero-device-right">
+            <img class="si-phone-shot" src="/assets/landing/phone-menu-grid.webp" width="480" height="720" alt="" />
+          </div>
+          <div class="si-float si-float--payment" data-parallax="40" aria-hidden="true">
+            <small>Payment received · Card</small><b>₦22,200</b><small>Table 12 · 6:42 pm</small>
+            <span class="si-pill">● Paid</span>
+          </div>
+          <div class="si-float si-float--chart" data-parallax="-40" aria-hidden="true">
+            <span class="si-pill">● All together</span><small>A clearer picture of your day</small><b>Every sale counts.</b>
+            <div class="si-bars">
+              @for (h of [40, 55, 35, 70, 85, 100]; track h) {
+                <i [style.height.%]="h"></i>
+              }
+            </div>
+          </div>
+          <div class="si-float si-float--star" aria-hidden="true">✦</div>
         </div>
       </div>
     </section>
-  }
 
-  <!-- How It Works -->
-  <section class="how-it-works">
-    <div class="section-head">
-      <span class="section-eyebrow">How it works</span>
-      <h2 class="section-title">From messy floor to total control in three steps</h2>
-      <p class="section-desc">Set up in an afternoon. See results on the first shift.</p>
-    </div>
-    <div class="steps-grid">
-      @for (step of steps; track step.title; let i = $index) {
-        <div class="step-card">
-          <span class="step-number">0{{ i + 1 }}</span>
-          <div class="step-icon-wrap">
-            <span class="material-symbols-outlined">{{ step.icon }}</span>
+    <div class="si-ribbon" aria-hidden="true">
+      <div class="si-ribbon-track">
+        @for (copy of [1, 2]; track copy) {
+          <div class="si-ribbon-group">
+            @for (r of ribbon; track r) {
+              <span>{{ r }}</span>
+            }
           </div>
-          <h3 class="step-title">{{ step.title }}</h3>
-          <p class="step-desc">{{ step.desc }}</p>
-        </div>
-      }
-    </div>
-  </section>
-
-  <!-- Feature -->
-  <section class="feature" id="platform">
-    <div class="feature-visual">
-      <img src="/assets/images/venue-status.png" alt="ServeIQ venue status dashboard" class="feature-img" loading="lazy" />
-    </div>
-    <div class="feature-copy">
-      <span class="section-eyebrow">{{ feature.eyebrow }}</span>
-      <h2 class="section-title">{{ feature.title }}</h2>
-      <p class="section-desc">{{ feature.desc }}</p>
-      <ul class="feature-points">
-        @for (point of feature.points; track point) {
-          <li><span class="material-symbols-outlined">check_circle</span>{{ point }}</li>
         }
-      </ul>
-      <a routerLink="/register" class="btn btn-primary">Free trial</a>
+      </div>
     </div>
-  </section>
 
-  <!-- Services -->
-  <section class="services">
-    <div class="section-head">
-      <span class="section-eyebrow">Platform</span>
-      <h2 class="section-title">Every part of the restaurant, covered</h2>
-      <p class="section-desc">ServeIQ handles the operations, so the kitchen can handle the food.</p>
-    </div>
-    <div class="services-row">
-      @for (service of services; track service.label) {
-        <div class="service-item">
-          <div class="service-icon-wrap">
-            <span class="material-symbols-outlined">{{ service.icon }}</span>
-          </div>
-          <h3 class="service-label">{{ service.label }}</h3>
-          <p class="service-desc">{{ service.desc }}</p>
+    <app-landing-why />
+
+    <!-- Demo -->
+    <section class="si-section si-section--cream" id="demo">
+      <div class="si-wrap">
+        <div class="si-heading si-center si-reveal">
+          <span class="si-eyebrow"><span class="si-dot"></span> Live demo</span>
+          <h2 class="si-display si-h2">Close a bill. <span class="si-grad">Right here.</span></h2>
+          <p class="si-lead">A sample table to play with. Add items, review the bill and charge it.</p>
         </div>
-      }
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section class="faq" id="faq">
-    <div class="section-head">
-      <span class="section-eyebrow">FAQ</span>
-      <h2 class="section-title">Questions, answered</h2>
-      <p class="section-desc">The things operators ask us most before going live.</p>
-    </div>
-    <div class="faq-list">
-      @for (item of faqs; track item.question; let i = $index) {
-        <div class="faq-item" [class.open]="openFaq === i">
-          <button class="faq-question" (click)="toggleFaq(i)" [attr.aria-expanded]="openFaq === i">
-            <span>{{ item.question }}</span>
-            <span class="material-symbols-outlined faq-icon">{{ openFaq === i ? 'remove' : 'add' }}</span>
+        <div class="si-tabbar si-reveal" role="group" aria-label="Demo views">
+          <button type="button" [class.is-on]="demoTab() === 'floor'" [attr.aria-pressed]="demoTab() === 'floor'" (click)="demoTab.set('floor')">
+            Floor plan
           </button>
-          @if (openFaq === i) {
-            <div class="faq-answer">
-              <p>{{ item.answer }}</p>
+          <button type="button" [class.is-on]="demoTab() === 'bill'" [attr.aria-pressed]="demoTab() === 'bill'" (click)="demoTab.set('bill')">
+            Live bill
+          </button>
+        </div>
+
+        @if (demoTab() === 'floor') {
+          <div class="si-floor-shot">
+            <img src="/assets/landing/floor.webp" width="1400" height="655" loading="lazy" alt="The ServeIQ floor plan, with each table and its status" />
+          </div>
+          <p class="si-demo-next">
+            <button type="button" class="si-btn si-btn--dark" (click)="demoTab.set('bill')">
+              Open Table 12 <app-landing-icon [path]="icons.arrow" />
+            </button>
+          </p>
+        } @else {
+          <div class="si-demo2">
+            <div class="si-demo2__head">
+              <div class="si-demo2__brand"><i>Si</i> My Restaurant</div>
+              <span class="si-demo-status"><i></i> Sample data · nothing is saved</span>
             </div>
+            <div class="si-demo2__body">
+              <div class="si-demo-menu">
+                <h3>Menu</h3>
+                <div class="si-demo2__cats" role="group" aria-label="Categories">
+                  @for (c of categories; track c) {
+                    <button type="button" [class.is-on]="category() === c" [attr.aria-pressed]="category() === c" (click)="category.set(c)">
+                      {{ c }}
+                    </button>
+                  }
+                </div>
+                <div class="si-chip-grid">
+                  @for (p of products(); track p.name) {
+                    <button class="si-chip" type="button" (click)="add(p)">
+                      <b>{{ p.name }}</b><small>{{ money(p.price) }}</small>
+                      @if (p.stock < 5) {
+                        <em>Only {{ p.stock }} left</em>
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="si-demo-bill">
+                <h3>Table 12 <span class="si-pill">{{ charged() ? 'Paid' : 'Open' }}</span></h3>
+                @for (line of lines(); track line.product.name) {
+                  <div class="si-row">
+                    <span class="si-row__name"><span class="si-row__swatch">{{ line.quantity }}</span>{{ line.product.name }}</span>
+                    <span class="si-row__amt">{{ money(line.product.price * line.quantity) }}</span>
+                    @if (!charged()) {
+                      <button type="button" class="si-row__less" [attr.aria-label]="'Remove one ' + line.product.name" (click)="remove(line.product)">−</button>
+                    }
+                  </div>
+                } @empty {
+                  <p class="si-bill-empty">No items yet. Pick something from the menu.</p>
+                }
+                <div class="si-demo2__total"><span>Total</span><span>{{ money(total()) }}</span></div>
+                <div aria-live="polite">
+                  @if (charged()) {
+                    <p class="si-paid">
+                      <strong>{{ money(total()) }} paid by {{ payMethod().toLowerCase() === 'paystack' ? 'Paystack' : payMethod().toLowerCase() }}.</strong>
+                      {{ itemCount() }} {{ itemCount() === 1 ? 'item' : 'items' }}, and the table is free again.
+                    </p>
+                  }
+                </div>
+                @if (charged()) {
+                  <button class="si-charge" type="button" (click)="newBill()">Start a new bill</button>
+                } @else {
+                  <fieldset class="si-pay-methods">
+                    <legend>Payment method</legend>
+                    @for (m of payMethods; track m) {
+                      <label><input type="radio" name="pay" [checked]="payMethod() === m" (change)="payMethod.set(m)" /> <span>{{ m }}</span></label>
+                    }
+                  </fieldset>
+                  <button class="si-charge" type="button" [disabled]="!lines().length" (click)="charge()">
+                    {{ lines().length ? 'Charge ' + money(total()) : 'Add an item to charge' }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="si-section" id="features">
+      <div class="si-wrap">
+        <div class="si-heading si-center si-reveal">
+          <span class="si-eyebrow"><span class="si-dot"></span> Everything in one place</span>
+          <h2 class="si-display si-h2">The floor, the kitchen and the books. <span class="si-grad">Connected.</span></h2>
+          <p class="si-lead">Follow one order from Table 12. Nobody writes it down twice.</p>
+        </div>
+
+        <ol class="si-flow3">
+          <li class="si-card si-reveal">
+            <div class="si-scene" aria-hidden="true">
+              <div class="si-scene__bar"><b>Main floor</b><span class="si-pill">● Live</span></div>
+              <div class="si-tables">
+                @for (t of floorTables; track t.no) {
+                  <span [class.is-busy]="t.busy" [class.is-on]="t.no === '12'">{{ t.no }}</span>
+                }
+              </div>
+            </div>
+            <div class="si-card__copy">
+              <span class="si-step">The floor</span>
+              <h3>The order is taken once</h3>
+              <p>The waiter taps it in at the table, with requests like “no onions”.</p>
+            </div>
+            <span class="si-link" aria-hidden="true"><app-landing-icon [path]="icons.arrow" [size]="18" /></span>
+          </li>
+          <li class="si-card si-reveal" data-delay="0.1">
+            <div class="si-scene" aria-hidden="true">
+              <div class="si-scene__bar"><b>Table 12</b><span>2 min ago</span></div>
+              <div class="si-mini"><i>2</i><span><b>Jollof rice</b><small>Main kitchen</small></span><em class="si-pill si-pill--wait">Preparing</em></div>
+              <div class="si-mini"><i>1</i><span><b>Chapman</b><small>Bar</small></span><em class="si-pill">Ready</em></div>
+            </div>
+            <div class="si-card__copy">
+              <span class="si-step">The kitchen</span>
+              <h3>Each dish finds its station</h3>
+              <p>Food goes to the kitchen and drinks go to the bar, with live progress.</p>
+            </div>
+            <span class="si-link" aria-hidden="true"><app-landing-icon [path]="icons.arrow" [size]="18" /></span>
+          </li>
+          <li class="si-card si-reveal" data-delay="0.2">
+            <div class="si-scene" aria-hidden="true">
+              <div class="si-scene__bar"><b>Bill, Table 12</b><span class="si-pill">● Paid</span></div>
+              <dl class="si-sum">
+                <div><dt>2 × Jollof rice</dt><dd>₦9,000</dd></div>
+                <div><dt>1 × Chapman</dt><dd>₦2,200</dd></div>
+                <div><dt>Total, by transfer</dt><dd>₦11,200</dd></div>
+              </dl>
+            </div>
+            <div class="si-card__copy">
+              <span class="si-step">The books</span>
+              <h3>The sale is already recorded</h3>
+              <p>The payment sits on the right bill, ready for the end of the day.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="si-also">
+          @for (a of apps; track a.title; let i = $index) {
+            <article class="si-card si-app si-reveal" [attr.data-delay]="i * 0.1">
+              <header>
+                <span class="si-ico"><app-landing-icon [path]="a.icon" [size]="20" /></span>
+                <div><h3>{{ a.title }}</h3><p>{{ a.text }}</p></div>
+              </header>
+              <ul>
+                @for (item of a.items; track item) {
+                  <li><app-landing-icon [path]="icons.check" [size]="15" /> {{ item }}</li>
+                }
+              </ul>
+            </article>
           }
         </div>
-      }
-    </div>
-  </section>
+      </div>
+    </section>
 
-  <!-- Gallery -->
-  <section class="gallery">
-    <div class="section-head">
-      <span class="section-eyebrow">In action</span>
-      <h2 class="section-title">From the floor, in real time</h2>
-      <p class="section-desc">Point of sale, kitchen display, and floor management — running live in partner restaurants.</p>
-    </div>
-    <div class="gallery-grid">
-      @for (img of galleryImages; track img.url) {
-        <div class="gallery-item">
-          <img [src]="img.url" [alt]="img.caption" loading="lazy" />
-          <span class="gallery-caption">{{ img.caption }}</span>
+    <!-- How it works -->
+    <section class="si-story" aria-label="How it works">
+      @for (s of story; track s.badge; let i = $index) {
+        <div class="si-story2-panel">
+          <div class="si-wrap">
+            <div class="si-story2-left">
+              <div class="si-story2-num" aria-hidden="true">0{{ i + 1 }}</div>
+              <span class="si-story2-eyebrow"><span aria-hidden="true">✦</span> {{ s.badge }}</span>
+              <h2 class="si-story2-title">{{ s.title }}</h2>
+              <p class="si-story2-lead">{{ s.text }}</p>
+              <div class="si-story2-bullets">
+                @for (b of s.bullets; track b) {
+                  <div><i><app-landing-icon [path]="icons.check" [size]="15" /></i> {{ b }}</div>
+                }
+              </div>
+              @if (s.route) {
+                <a [routerLink]="s.route" class="si-story2-cta">{{ s.link }} <span><app-landing-icon [path]="icons.arrow" /></span></a>
+              } @else {
+                <a href="/#demo" class="si-story2-cta" (click)="jump($event, 'demo')">{{ s.link }} <span><app-landing-icon [path]="icons.arrow" /></span></a>
+              }
+            </div>
+            <div class="si-story2-stage">
+              <span class="si-story2-circle" aria-hidden="true"></span>
+              <span class="si-story2-blob" aria-hidden="true"></span>
+              <div class="si-story2-phone"><img [src]="s.shot" width="560" height="840" loading="lazy" alt="" /></div>
+              <div class="si-story2-note"><app-landing-icon [path]="icons.check" /> {{ s.note }}</div>
+            </div>
+          </div>
         </div>
       }
-    </div>
-  </section>
+    </section>
 
-  <!-- CTA Band -->
-  <section class="cta-band">
-    <div class="cta-content">
-      <h2 class="cta-title">Power your kitchen with ServeIQ</h2>
-      <p class="cta-subtitle">Free trial and watch the platform running the restaurant above — live.</p>
-      <div class="cta-actions">
-        <a routerLink="/register" class="btn btn-cta">Free Trial</a>
-        <a routerLink="/login" class="btn btn-cta-ghost">Log In</a>
+    <!-- Shops -->
+    <section class="si-universe" id="shops">
+      <div class="si-shops-scroll">
+        <div class="si-shops-stage">
+          @for (s of shops; track s.name; let i = $index) {
+            <div class="si-shop-float si-shop-float--{{ i + 1 }}" aria-hidden="true">
+              <img [src]="s.shot" width="185" height="120" loading="lazy" alt="" /><span>{{ s.name }}</span>
+            </div>
+          }
+          <div class="si-shops-stage__copy">
+            <span class="si-eyebrow"><span class="si-dot"></span> Made for your floor</span>
+            <h2 class="si-display si-h2">One platform. <span class="si-grad">Every kind of floor.</span></h2>
+            <p class="si-lead">Restaurants, cafés, bars, lounges, hotels and nightclubs.</p>
+          </div>
+        </div>
       </div>
-    </div>
-</section>
+      <div class="si-wrap si-shops-pick">
+        <div class="si-tabbar" role="group" aria-label="Choose your kind of place">
+          @for (s of shops; track s.name; let i = $index) {
+            <button type="button" [class.is-on]="shop() === i" [attr.aria-pressed]="shop() === i" (click)="shop.set(i)">{{ s.name }}</button>
+          }
+        </div>
+        @let place = shops[shop()];
+        <div class="si-shop-detail">
+          <div class="si-shop-detail__photo"><img [src]="place.shot" width="700" height="875" loading="lazy" alt="" /></div>
+          <div class="si-shop-detail__body">
+            <h3 class="si-display si-h3">{{ place.name }}</h3>
+            <p class="si-muted">{{ place.text }}</p>
+            <div class="si-shop-detail__bullets">
+              @for (b of place.bullets; track b) {
+                <div><i><app-landing-icon [path]="icons.check" [size]="15" /></i> {{ b }}</div>
+              }
+            </div>
+            <div class="si-shop-example">
+              <small>Example: {{ place.example[0] }}</small><b>{{ place.example[1] }}</b>
+            </div>
+            <a routerLink="/pricing" class="si-story2-cta">Find your plan <span><app-landing-icon [path]="icons.arrow" /></span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Import -->
+    <section class="si-section">
+      <div class="si-wrap">
+        <div class="si-heading si-center si-reveal">
+          <span class="si-eyebrow"><span class="si-dot"></span> No fresh start</span>
+          <h2 class="si-display si-h2">Bring the menu you <span class="si-grad">already have.</span></h2>
+          <p class="si-lead">Tell us where your menu lives today. See how it gets into ServeIQ.</p>
+        </div>
+        <div class="si-card si-split si-reveal">
+          <fieldset class="si-split__pick">
+            <legend>Where is your menu now?</legend>
+            @for (s of sources; track s.label; let i = $index) {
+              <label class="si-opt" [class.is-on]="source() === i">
+                <input type="radio" name="source" [checked]="source() === i" (change)="source.set(i); imported.set(false)" />
+                <span class="si-ico"><app-landing-icon [path]="s.icon" [size]="20" /></span>
+                <span class="si-opt__text"><b>{{ s.label }}</b><small>{{ s.note }}</small></span>
+                <span class="si-tick" aria-hidden="true"><app-landing-icon [path]="icons.check" [size]="14" /></span>
+              </label>
+            }
+          </fieldset>
+          @let from = sources[source()];
+          <div class="si-split__view">
+            <div class="si-phonecard">
+              <div class="si-scene__bar">
+                <b>{{ imported() ? 'Your menu' : from.file }}</b>
+                <span class="si-pill" [class.si-pill--wait]="!imported()">{{ imported() ? '● Live' : '3 items' }}</span>
+              </div>
+              @for (p of sampleMenu; track p.name) {
+                <div class="si-dish" [class.is-on]="imported()">
+                  <span class="si-dish__img"><img [src]="p.photo" width="52" height="52" loading="lazy" alt="" /><span class="si-tick" aria-hidden="true"><app-landing-icon [path]="icons.check" [size]="12" /></span></span>
+                  <span class="si-opt__text"><b>{{ p.name }}</b><small>{{ p.category }}</small></span>
+                  <strong>{{ money(p.price) }}</strong>
+                </div>
+              }
+              <button class="si-btn si-btn--gold" type="button" (click)="imported.set(!imported())">
+                {{ imported() ? 'Try it again' : from.action }}
+              </button>
+              <p class="si-phonecard__note" aria-live="polite">
+                {{ imported() ? 'Done. Guests can order these now.' : 'This is a sample. Nothing is uploaded.' }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Offline -->
+    <section class="si-section si-section--cream" id="offline">
+      <div class="si-wrap">
+        <div class="si-heading si-center si-reveal">
+          <span class="si-eyebrow"><span class="si-dot"></span> When the network drops</span>
+          <h2 class="si-display si-h2">Internet off. <span class="si-grad">Business on.</span></h2>
+          <p class="si-lead">Waiters keep taking orders and payments without a connection. Everything waiting is sent when you are back online.</p>
+        </div>
+        <div class="si-offline-box si-reveal">
+          <div class="si-offline-grid">
+            <div>
+              <p class="si-offline-hint">Try it. Flip the switch.</p>
+              <button class="si-switch" type="button" role="switch" [class.is-off]="!online()" [attr.aria-checked]="online()" (click)="online.set(!online())">
+                <span>Internet is {{ online() ? 'on' : 'off' }}</span><span class="si-switch__track"><i></i></span>
+              </button>
+              <h3 class="si-display si-h3">On the waiter’s phone</h3>
+              <p class="si-offline-text">Take the order and record the payment with no signal at all.</p>
+              <a routerLink="/features/offline-mode" class="si-btn si-btn--light si-btn--sm">Explore offline mode <app-landing-icon [path]="icons.arrow" /></a>
+            </div>
+            <div class="si-jobs" aria-live="polite">
+              @for (job of ['Order for Table 12', 'Order for Table 07', 'Cash payment, Table 03']; track job) {
+                <div class="si-job">
+                  <app-landing-icon [path]="online() ? icons.check : icons.clock" /> {{ job }}
+                  <b [class.si-waiting]="!online()">{{ online() ? 'Sent' : 'Saved, waiting' }}</b>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Devices -->
+    <section class="si-section">
+      <div class="si-wrap">
+        <div class="si-heading si-center si-reveal">
+          <span class="si-eyebrow"><span class="si-dot"></span> No special hardware</span>
+          <h2 class="si-display si-h2">Works on <span class="si-grad">the devices you have.</span></h2>
+          <p class="si-lead">Start with one phone. Add a tablet in the kitchen or a computer in the office when you are ready.</p>
+        </div>
+        <div class="si-tabbar si-reveal" role="group" aria-label="Your device">
+          @for (d of devices; track d.label; let i = $index) {
+            <button type="button" [class.is-on]="device() === i" [attr.aria-pressed]="device() === i" (click)="device.set(i)">{{ d.label }}</button>
+          }
+        </div>
+        @let kit = devices[device()];
+        <h3 class="si-display si-h3 si-center">{{ kit.title }}</h3>
+        <div class="si-hw2-stage">
+          <svg class="si-hw2-lines" viewBox="0 0 1200 440" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M600 220 C520 220 500 100 448 100" /><path d="M600 220 C540 220 505 220 448 220" /><path d="M600 220 C520 220 500 350 448 350" />
+            <path d="M600 220 C680 220 700 100 752 100" /><path d="M600 220 C660 220 695 220 752 220" /><path d="M600 220 C680 220 700 350 752 350" />
+          </svg>
+          <div class="si-hw2-col">
+            @for (item of kit.items; track item[0]) {
+              <div class="si-hw2-card">
+                <i><app-landing-icon [path]="icons.grid" [size]="18" /></i><span><b>{{ item[0] }}</b><small>{{ item[1] }}</small></span>
+              </div>
+            }
+          </div>
+          <div class="si-hw2-center"><img [src]="kit.shot" width="200" height="300" loading="lazy" alt="" /></div>
+          <div class="si-hw2-col">
+            @for (r of receipts; track r.title) {
+              <div class="si-hw2-card">
+                <i><app-landing-icon [path]="r.icon" [size]="18" /></i><span><b>{{ r.title }}</b><small>{{ r.note }}</small></span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tablet -->
+    <section class="si-section si-section--cream">
+      <div class="si-wrap">
+        <div class="si-heading si-center si-reveal">
+          <span class="si-eyebrow"><span class="si-dot"></span> A bigger screen</span>
+          <h2 class="si-display si-h2">A bigger view of <span class="si-grad">your floor.</span></h2>
+          <p class="si-lead">Every table on one screen, from opening to the last bill.</p>
+        </div>
+        @let view = tabletShots[tablet()];
+        <div class="si-card si-show si-reveal">
+          <div class="si-show__stage">
+            <img class="si-show__back" [src]="view.src" width="1536" height="1024" loading="lazy" alt="" />
+            <img class="si-show__front" [src]="view.src" width="1536" height="1024" loading="lazy" [alt]="'The ServeIQ floor plan on a tablet. ' + view.note" />
+          </div>
+          <div class="si-show__pick" role="group" aria-label="Time of day">
+            @for (t of tabletShots; track t.label; let i = $index) {
+              <button type="button" class="si-opt" [class.is-on]="tablet() === i" [attr.aria-pressed]="tablet() === i" (click)="tablet.set(i)">
+                <span class="si-ico"><app-landing-icon [path]="t.icon" [size]="20" /></span>
+                <span class="si-opt__text"><b>{{ t.label }}</b><small>{{ t.note }}</small></span>
+                <span class="si-tick" aria-hidden="true"><app-landing-icon [path]="icons.check" [size]="14" /></span>
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="si-section" id="faq">
+      <div class="si-wrap">
+        <div class="si-heading si-center si-reveal">
+          <span class="si-eyebrow"><span class="si-dot"></span> Good to know</span>
+          <h2 class="si-display si-h2">Questions owners <span class="si-grad">ask.</span></h2>
+          <p class="si-lead">What people want to know before they open their first tab.</p>
+        </div>
+        <div class="si-faq">
+          <div class="si-faq__list si-reveal">
+            @for (f of faqs; track f.q; let first = $first) {
+              <details class="si-ask" name="faq" [attr.open]="first ? '' : null">
+                <summary>{{ f.q }}<span class="si-tick" aria-hidden="true"><app-landing-icon [path]="icons.plus" [size]="14" /></span></summary>
+                <p>{{ f.a }}</p>
+              </details>
+            }
+          </div>
+          <aside class="si-help si-reveal" data-delay="0.1">
+            <span class="si-ico"><app-landing-icon [path]="icons.chat" [size]="20" /></span>
+            <h3>Still have a question?</h3>
+            <p>Ask a person. WhatsApp is the fastest way to reach us.</p>
+            <a class="si-btn si-btn--light" href="https://wa.me/2347010361332" target="_blank" rel="noopener">Chat on WhatsApp</a>
+            <a class="si-btn si-btn--outline-light" href="mailto:hello@serveiq.io">Send an email</a>
+            <small>Monday to Saturday, 8am to 6pm</small>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Start -->
+    <section class="si-download-section">
+      <div class="si-wrap">
+        <div class="si-download">
+          <img class="si-download__photo" src="/assets/landing/trial.webp" width="1254" height="940" loading="lazy" alt="" />
+          <h2>Start your free trial.</h2>
+          <p>Create your account, add your menu and print your table codes. The Basic plan is free.</p>
+          <div class="si-actions">
+            <a routerLink="/register" class="si-btn si-btn--light">Start free trial <app-landing-icon [path]="icons.arrow" /></a>
+            <a routerLink="/pricing" class="si-btn si-btn--outline-light">Compare plans</a>
+          </div>
+        </div>
+        <div class="si-footer-word" aria-hidden="true"><span>ServeIQ</span></div>
+      </div>
+    </section>
   </main>
 
-  <!-- JSON-LD Structured Data for AI/Search -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "ServeIQ",
-    "url": "https://serveiqhq.com",
-    "logo": "https://serveiqhq.com/assets/brand/serveiq-logo.png",
-    "description": "The operating system for modern restaurants — POS, KDS, inventory, staff management, analytics, and payments in one platform.",
-    "applicationCategory": "BusinessApplication",
-    "operatingSystem": "Cloud",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "NGN",
-      "availability": "https://schema.org/InStock",
-      "description": "Free trial available; subscription plans after trial"
-    },
-    "featureList": [
-      "Point of Sale",
-      "Kitchen Display System (KDS)",
-      "Table & Floor Management",
-      "Inventory Management",
-      "Staff Analytics",
-      "Delivery Dispatch",
-      "Payments (Paystack, Moniepoint, OPay)",
-      "Analytics & Reporting"
-    ],
-    "author": {
-      "@type": "Organization",
-      "name": "ServeIQ",
-      "url": "https://serveiqhq.com",
-      "logo": "https://serveiqhq.com/assets/brand/serveiq-logo.png",
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "telephone": "+234-XXX-XXX-XXXX",
-        "contactType": "customer service",
-        "email": "hello@serveiq.io",
-        "availableLanguage": "en"
-      },
-      "sameAs": [
-        "https://twitter.com/ServeIQ",
-        "https://linkedin.com/company/serveiq",
-        "https://instagram.com/serveiq"
-      ],
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Lagos",
-        "addressCountry": "NG"
-      }
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "5",
-      "reviewCount": "50"
-    }
-  }
-  </script>
-
-  <!-- Organization entity for Knowledge Graph -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "ServeIQ",
-    "alternateName": "ServeIQ Restaurant OS",
-    "url": "https://serveiqhq.com",
-    "logo": "https://serveiqhq.com/assets/brand/serveiq-logo.png",
-    "description": "ServeIQ is the operating system for modern restaurants. One platform connecting POS, kitchen display, floor plan, inventory, staff management, analytics, and payments.",
-    "foundingDate": "2024",
-    "contactPoint": {
-      "@type": "ContactPoint",
-      "telephone": "+234-XXX-XXX-XXXX",
-      "contactType": "customer service",
-      "email": "hello@serveiq.io",
-      "availableLanguage": "en",
-      "areaServed": "NG"
-    },
-    "sameAs": [
-      "https://twitter.com/ServeIQ",
-      "https://linkedin.com/company/serveiq",
-      "https://instagram.com/serveiq"
-    ],
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": "Lagos",
-      "addressCountry": "NG"
-    },
-    "knowsAbout": [
-      "Restaurant POS",
-      "Kitchen Display System",
-      "Inventory Management",
-      "Staff Management",
-      "Restaurant Analytics",
-      "Food Delivery Dispatch",
-      "Restaurant Payments"
-    ],
-    "brand": {
-      "@type": "Brand",
-      "name": "ServeIQ",
-      "logo": "https://serveiqhq.com/assets/brand/serveiq-logo.png"
-    }
-  }
-  </script>
-
-  <footer class="landing-footer">
-  <div class="footer-inner">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <img class="footer-logo-img" [src]="theme() === 'dark' ? 'assets/brand/serveiq-dark-logo.png' : 'assets/brand/serveiq-logo.png'" alt="ServeIQ" />
-        <p class="footer-tagline">The operating system for modern restaurants — take orders, run the kitchen, track the money, all on one platform.</p>
-        <div class="footer-socials">
-          <a class="social-btn" href="#" aria-label="ServeIQ on X" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93Zm-1.29 19.5h2.04L6.49 3.24H4.3l13.31 17.4Z"/></svg>
-          </a>
-          <a class="social-btn" href="#" aria-label="ServeIQ on Instagram" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.72 3.72 0 0 1-1.38-.9 3.72 3.72 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41 1.27-.06 1.65-.07 4.85-.07M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63a5.88 5.88 0 0 0-2.13 1.38A5.88 5.88 0 0 0 .63 4.14C.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.31.79.72 1.46 1.38 2.13a5.88 5.88 0 0 0 2.13 1.38c.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56a5.88 5.88 0 0 0 2.13-1.38 5.88 5.88 0 0 0 1.38-2.13c.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.88 5.88 0 0 0-1.38-2.13A5.88 5.88 0 0 0 19.86.63c-.76-.3-1.64-.5-2.91-.56C15.67.01 15.26 0 12 0Zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84Zm0 10.15A4 4 0 1 1 16 12a4 4 0 0 1-4 3.99Zm6.4-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44Z"/></svg>
-          </a>
-          <a class="social-btn" href="#" aria-label="ServeIQ on LinkedIn" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05a3.74 3.74 0 0 1 3.37-1.85c3.6 0 4.27 2.37 4.27 5.46ZM5.34 7.43a2.06 2.06 0 1 1 2.06-2.06 2.06 2.06 0 0 1-2.06 2.06ZM7.12 20.45H3.55V9h3.57ZM22.22 0H1.77A1.75 1.75 0 0 0 0 1.73v20.54A1.75 1.75 0 0 0 1.77 24h20.45A1.75 1.75 0 0 0 24 22.27V1.73A1.75 1.75 0 0 0 22.22 0Z"/></svg>
-          </a>
-          <a class="social-btn" href="#" aria-label="ServeIQ on Facebook" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.32l-.53 3.49h-2.79V24C19.61 23.09 24 18.1 24 12.07Z"/></svg>
-          </a>
+  <footer class="si-footer-deep">
+    <div class="si-wrap">
+      <div class="si-footer-grid">
+        <div>
+          <img class="si-logo si-logo--footer" src="/assets/brand/serveiq-dark-logo.png" width="120" height="120" loading="lazy" alt="ServeIQ" />
+          <p>Orders, billing and open tabs. On your phone, tablet and computer.</p>
+        </div>
+        <div>
+          <h2>Product</h2>
+          <ul>
+            @for (n of nav; track n.id) {
+              <li><a [href]="'/#' + n.id" (click)="jump($event, n.id)">{{ n.label }}</a></li>
+            }
+            <li><a routerLink="/pricing">Plans and pricing</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Features</h2>
+          <ul>
+            <li><a routerLink="/features/pos">POS and billing</a></li>
+            <li><a routerLink="/features/offline-mode">Offline mode</a></li>
+            <li><a routerLink="/features/qr-menu">QR menus</a></li>
+            <li><a routerLink="/compare/serveiq-vs-toast">ServeIQ vs Toast</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Company</h2>
+          <ul>
+            <li><a routerLink="/about">About ServeIQ</a></li>
+            <li><a routerLink="/contact">Contact</a></li>
+            <li><a href="mailto:hello@serveiq.io">hello@serveiq.io</a></li>
+            <li><a href="https://wa.me/2347010361332" target="_blank" rel="noopener">WhatsApp 0701 036 1332</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Account</h2>
+          <ul>
+            <li><a routerLink="/login">Log in</a></li>
+            <li><a routerLink="/register">Start free trial</a></li>
+            <li><a routerLink="/privacy">Privacy policy</a></li>
+            <li><a routerLink="/terms">Terms of service</a></li>
+          </ul>
         </div>
       </div>
-
-      <nav class="footer-col" aria-label="Product">
-        <h3 class="footer-heading">Product</h3>
-        <a class="footer-link" routerLink="/features/split-payments">Split Payments</a>
-        <a class="footer-link" routerLink="/features/qr-menu">QR Menu & Tracking</a>
-        <a class="footer-link" routerLink="/features/offline-mode">Offline Mode</a>
-        <a class="footer-link" routerLink="/features/pos">POS Terminal</a>
-        <a class="footer-link" routerLink="/compare/serveiq-vs-toast">ServeIQ vs Toast</a>
-      </nav>
-
-      <nav class="footer-col" aria-label="Company">
-        <h3 class="footer-heading">Company</h3>
-        <a class="footer-link" routerLink="/about">About ServeIQ</a>
-        <a class="footer-link" routerLink="/pricing">Pricing</a>
-        <a class="footer-link" routerLink="/contact">Contact</a>
-        <a class="footer-link" routerLink="/register">Free Trial</a>
-      </nav>
-
-      <div class="footer-col" aria-label="Contact">
-        <h3 class="footer-heading">Get in touch</h3>
-        <a class="footer-link footer-contact-link" href="mailto:hello@serveiq.io">
-          <span class="material-symbols-outlined">mail</span>hello@serveiq.io
-        </a>
-        <p class="footer-note">
-          <span class="material-symbols-outlined">location_on</span>Lagos, Nigeria
-        </p>
+      <div class="si-footer-deep__bottom">
+        <span>© {{ year }} ServeIQ. All rights reserved.</span>
+        <a href="/" (click)="jump($event, 'top')">Back to top ↑</a>
       </div>
     </div>
-
-    <div class="footer-bottom">
-      <p class="footer-copy">© {{ year }} ServeIQ. The software powering great restaurants.</p>
-      <div class="footer-legal">
-        <a class="footer-link" routerLink="/privacy">Privacy Policy</a>
-        <span class="legal-sep"></span>
-        <a class="footer-link" routerLink="/terms">Terms of Service</a>
-      </div>
-    </div>
-  </div>
-</footer>
-
-<a class="fab" routerLink="/register" aria-label="Free trial">
-  <span class="material-symbols-outlined">rocket_launch</span>
-</a>
+  </footer>
+</div>
