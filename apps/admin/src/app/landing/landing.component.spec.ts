@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ENVIRONMENT_CONFIG } from '@serveiq/shared/data-access';
+import { environment } from '../../environments/environment';
 import { LandingComponent } from './landing.component';
 
 describe('LandingComponent', () => {
@@ -16,7 +18,12 @@ describe('LandingComponent', () => {
   const bill = () => page().querySelector('.si-demo-bill')?.textContent ?? '';
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ENVIRONMENT_CONFIG, useValue: { ...environment, publicAdsBranchId: '' } },
+      ],
+    });
     fixture = TestBed.createComponent(LandingComponent);
     fixture.detectChanges();
   });

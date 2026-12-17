@@ -132,6 +132,9 @@
 .si-header .si-nav { justify-self:center; }
 .si-header__cta { display: flex; align-items: center; gap: 0.7rem; justify-self:end; }
 .si-page .si-btn--dark, .si-page .si-store, .si-page .si-social__btn { color:#fff; }
+.si-page .si-btn--secondary { color:var(--si-ink); }
+.si-btn--secondary { background:#fff; border:1px solid rgba(15,23,42,.12); }
+.si-btn--secondary:hover { box-shadow:0 10px 24px -16px rgba(15,23,42,.45); }
 .si-btn--dark { background:var(--si-navy); color:#fff; }
 .si-btn--dark:hover { background:#1A1A1A; }
 .si-hero { position: relative; overflow: hidden; padding:2.2rem 0 2rem; background: linear-gradient(120deg,#F7F3E6 0%,#f7f0ff 38%,#fff5ee 72%,#fff9f4 100%); }
@@ -476,4 +479,12 @@
   .si-download h2, .si-download p, .si-download .si-actions { max-width:none; }
   .si-download__photo { inset:0 0 auto; width:100%; height:17rem; }
   .si-download::before { background:linear-gradient(rgba(122,100,16,0) 8rem,#7A6410 16.8rem); }
+}
+app-landing-mobile { display:none; }
+@media (max-width:760px) {
+  .si-page > .si-progress,
+  .si-page > .si-header,
+  .si-page > main,
+  .si-page > footer { display:none; }
+  app-landing-mobile { display:block; }
 }

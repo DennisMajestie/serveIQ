@@ -31,13 +31,21 @@ import {
   STORY,
   TABLET_SHOTS,
 } from './landing-content';
+import { LandingFlyerComponent } from './landing-flyer.component';
 import { LandingIconComponent } from './landing-icon.component';
+import { LandingMobileComponent } from './landing-mobile.component';
 import { LandingWhyComponent } from './landing-why.component';
 
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, LandingIconComponent, LandingWhyComponent],
+  imports: [
+    RouterLink,
+    LandingIconComponent,
+    LandingWhyComponent,
+    LandingFlyerComponent,
+    LandingMobileComponent,
+  ],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.scss',
   // Every class starts with "si-", so nothing leaks into the dashboard.
