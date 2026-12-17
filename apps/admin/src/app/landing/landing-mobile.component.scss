@@ -388,6 +388,15 @@
       overflow: hidden;
     }
 
+    .sm-phone-shot {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 19px;
+    }
+
     .sm-phone-screen {
       width: 100%;
       height: 100%;
