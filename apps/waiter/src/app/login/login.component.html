@@ -14,7 +14,9 @@
 
 <main class="login-main" [class.blurred]="isRedirecting()">
   <div class="login-header">
-    <img class="login-logo" src="assets/serveiq-dark-logo.png" alt="ServeIQ" />
+    @if (!isResolved()) {
+      <img class="login-logo" src="assets/serveiq-dark-logo.png" alt="ServeIQ" />
+    }
     <p class="login-subtitle">{{ isResolved() ? 'Staff Authentication' : 'Enter Business Code' }}</p>
   </div>
 
