@@ -20,6 +20,7 @@ import { PageHeaderComponent } from './page-header.component';
         <h2 id="disambiguation-heading">Brand Clarification</h2>
         <div class="disclaimer">
           <p><strong>ServeIQ (<a href="https://serveiqhq.com" target="_blank" rel="noopener">serveiqhq.com</a>) is the restaurant operating system from Nigeria.</strong></p>
+          <p>Based in Abuja. Reach us on <a href="https://wa.me/2347010361332" target="_blank" rel="noopener noreferrer">WhatsApp</a> or at hello@serveiq.io, Mon–Sat, 8am–6pm WAT.</p>
           <p>We are <strong>not affiliated</strong> with:</p>
           <ul>
             <li><strong>ServeIQ Global</strong> (<a href="https://serveiqglobal.com" target="_blank" rel="noopener noreferrer">serveiqglobal.com</a>) — QSR technology orchestration & infrastructure deployment</li>

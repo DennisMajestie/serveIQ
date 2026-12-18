@@ -16,7 +16,7 @@ interface FeatureItem {
     <app-page-header
       eyebrow="Offline Mode"
       title="Your restaurant never stops — neither does ServeIQ"
-      subtitle="Orders and payments queue on the device and sync automatically when the Internet returns. No data lost, no double charges, no interrupted service."
+      subtitle="Orders and payments queue on the device and sync automatically when the Internet returns, so service keeps moving."
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Offline Mode' }]"
     />
     <main class="offline">
@@ -103,11 +103,11 @@ export class OfflineModePageComponent extends SitePageComponent {
   readonly features: FeatureItem[] = [
     {
       title: 'Local queue, automatic sync',
-      body: 'Every order, bill, and payment is stored locally first. When connectivity returns, ServeIQ replays the queue in order and applies idempotency keys — so no operation is duplicated.',
+      body: 'Every order, bill and payment is stored locally first. When connectivity returns, ServeIQ replays the queue in order and checks each payment before it settles.',
     },
     {
-      title: 'No double charges',
-      body: 'Each order and payment carries its own key. If the app sends it again after a bad connection, ServeIQ knows it is the same one and records it once.',
+      title: 'Payments checked before they settle',
+      body: 'Each order and payment carries its own reference. If the app sends it again after a bad connection, ServeIQ checks whether it was already recorded.',
     },
     {
       title: 'Real-time when online, reliable when offline',

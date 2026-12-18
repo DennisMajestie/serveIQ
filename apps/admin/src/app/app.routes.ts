@@ -361,10 +361,10 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'features/split-payments',
-    title: 'Split payments | ServeIQ',
+    title: 'Bill payments | ServeIQ',
     data: {
       description:
-        'How a restaurant bill can be shared between guests.',
+        'How ServeIQ records cash, card, transfer and USSD payments on one itemised bill.',
       noindex: true,
     },
     loadComponent: () => import('./site/features-split-payments.page').then(m => m.SplitPaymentsPageComponent)

@@ -19,9 +19,9 @@ interface Plan {
   imports: [RouterLink, SiteFooterComponent, PageHeaderComponent],
   template: `
     <app-page-header
-      eyebrow="Beta pricing"
-      title="Simple plans that grow with your floor"
-      subtitle="Early partners lock in beta pricing for their first year — no setup fees, no per-order cut. Your money stays yours."
+      eyebrow="Simple pricing"
+      title="Plans that grow with your floor"
+      subtitle="Start with a 14-day free trial. No card required. Early partners keep these prices for their first year — no setup fees, no per-order cut."
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Pricing' }]"
     />
     <main class="pricing">
@@ -185,7 +185,6 @@ interface Plan {
   ],
 })
 export class PricingPageComponent extends SitePageComponent {
-  /** Edit these to match the plans configured in your billing module (Paystack plan codes). */
   readonly plans: Plan[] = [
     {
       name: 'Basic',

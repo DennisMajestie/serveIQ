@@ -14,15 +14,15 @@ interface SplitMode {
   imports: [RouterLink, SiteFooterComponent, PageHeaderComponent],
   template: `
     <app-page-header
-      eyebrow="Split Payments"
-      title="Split the bill, not the night"
-      subtitle="ServeIQ lets each guest pay for exactly what they ate — with four flexible allocation modes and independent per-guest settlement."
-      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Split Payments' }]"
+      eyebrow="Bill payments"
+      title="One bill for the whole table"
+      subtitle="ServeIQ keeps every order on one tab, so settling up is simple: take cash, card, transfer or USSD and close the bill once."
+      [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'Bill payments' }]"
     />
     <main class="split">
       <section class="modes">
         <div class="section-head">
-          <h2 class="title">Four ways to split</h2>
+          <h2 class="title">Ways to settle a table</h2>
         </div>
         <div class="mode-list">
           @for (mode of modes; track mode.name; let i = $index) {
@@ -42,17 +42,16 @@ interface SplitMode {
           <h2 class="title">How it works at the table</h2>
         </div>
         <ol class="how-list">
-          <li><strong>Open the bill</strong> — the waiter sees the full tab with all orders and running totals.</li>
-          <li><strong>Tap a guest card</strong> — choose items, enter an amount, or pick a percentage.</li>
-          <li><strong>Charge that guest</strong> — pay by cash, card, transfer, USSD, or Paystack. Each guest is settled independently.</li>
-          <li><strong>Tab stays open</strong> — the bill remains active until every share is paid. Split-lock prevents re-ordering after payment.</li>
-          <li><strong>Last guest pays</strong> — the tab closes automatically and the bill status updates to "Paid".</li>
+          <li><strong>Open a tab</strong> — the waiter opens one tab for the table and adds orders as they come.</li>
+          <li><strong>Keep it itemised</strong> — every dish, quantity and request stays on that tab, so the bill is easy to check.</li>
+          <li><strong>Take payment</strong> — cash, card, bank transfer or USSD is recorded against the bill.</li>
+          <li><strong>Close the tab</strong> — once payment is settled, the bill shows "Paid" and the table is free again.</li>
         </ol>
       </section>
 
       <section class="cta-band">
-        <h2>Ready to offer real split payments?</h2>
-        <a class="btn" routerLink="/pricing">See Pricing</a>
+        <h2>See how ServeIQ closes a bill</h2>
+        <a class="btn" routerLink="/">Try the live demo</a>
       </section>
     </main>
     <app-site-footer />
@@ -165,24 +164,16 @@ interface SplitMode {
 export class SplitPaymentsPageComponent extends SitePageComponent {
   readonly modes: SplitMode[] = [
     {
-      name: 'By Item',
-      description:
-        'Tap the items each guest ate. ServeIQ calculates their share instantly, including proportional service charge and VAT.',
+      name: 'One guest pays',
+      description: 'The whole table settles on one bill, with cash, card, transfer or USSD recorded against it.',
     },
     {
-      name: 'By Amount',
-      description:
-        'Enter a fixed amount a guest wants to pay. ServeIQ allocates it against items and shows the remaining balance.',
+      name: 'Separate tabs',
+      description: 'Guests who want their own check get their own tab, itemised and easy to read.',
     },
     {
-      name: 'By Percentage',
-      description:
-        'Split the bill as a percentage of the total. Ideal for even-ish splits where one guest covered a few extras.',
-    },
-    {
-      name: 'Remaining Balance',
-      description:
-        'The last guest picks up whatever is left — service charge, rounding, and all. The tab closes automatically.',
+      name: 'Mixed payments',
+      description: 'Take part by cash and part by transfer on the same bill. The totals stay clear at closing.',
     },
   ];
 }

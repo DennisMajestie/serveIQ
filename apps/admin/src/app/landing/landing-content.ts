@@ -37,7 +37,7 @@ export const RIBBON = [
   'Spoken kitchen orders',
   'Works offline',
   'QR menus',
-  'Alerts on locked phones',
+  'One inbox for every alert',
   'Cash, card, transfer and USSD',
   'Live floor plan',
   'Cash count for every shift',
@@ -90,7 +90,7 @@ export const APPS = [
       'Orders added to a table, round by round',
       'Kitchen screen with photos and spoken orders',
       'Supervisor approval for new orders',
-      'Alerts that ring on a locked phone',
+      'One inbox for low stock and open tabs',
       'Orders and payments without internet',
       'Cash, card, transfer and USSD',
     ],
@@ -243,11 +243,11 @@ export const FAQS = [
   },
   {
     q: 'Does ServeIQ work without internet?',
-    a: 'Yes. The waiter app keeps orders and payments on the device, then sends them when the connection returns. The same order is never sent twice.',
+    a: 'Yes. The waiter app saves orders and payments on the device, then sends them when the connection returns. Nothing is lost while the network is down.',
   },
   {
     q: 'How does the kitchen get orders?',
-    a: 'Each order appears on the kitchen screen with a photo of the dish, the quantity and the table. A chime sounds and the order is read aloud. Cooks can also get an alert on a locked phone. You switch the kitchen screen on for each branch.',
+    a: 'Each order appears on the kitchen screen with a photo of the dish, the quantity and the table. A chime sounds and the order is read aloud. You switch the kitchen screen on for each branch.',
   },
   {
     q: 'How does ServeIQ help me find missing cash?',

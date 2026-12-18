@@ -63,8 +63,8 @@ const SPOKEN = 'New order. Table 12. 2 Jollof rice, No onions. 1 Suya.';
               </div>
             </div>
             <div class="si-card__copy">
-              <h3>A locked phone still rings</h3>
-              <p>Staff get the alert even with the app closed. One tap opens the right screen.</p>
+              <h3>One place for every alert</h3>
+              <p>Low stock, open tabs and voided bills show up in one notification inbox, so nothing gets missed.</p>
             </div>
           </article>
 
