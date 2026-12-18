@@ -1396,3 +1396,30 @@
         transition: none;
       }
     }
+
+    .sm-whatsapp {
+      position: fixed;
+      right: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 50;
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: #25D366;
+      color: #fff;
+      box-shadow: 0 12px 30px -8px rgba(6, 95, 70, .55);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .sm-whatsapp:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 18px 36px -10px rgba(6, 95, 70, .6);
+    }
+
+    .sm-whatsapp svg {
+      width: 25px;
+      height: 25px;
+      fill: currentColor;
+    }
