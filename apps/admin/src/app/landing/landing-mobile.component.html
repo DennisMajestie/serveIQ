@@ -163,6 +163,7 @@
             </span>
             <h3 class="sm-h3">The floor</h3>
             <p class="sm-muted">Live table status, QR table ordering, and instant split checks so servers stay with guests.</p>
+            <img class="sm-feature-shot" src="/assets/landing/floor.webp" width="1400" height="655" loading="lazy" alt="The ServeIQ floor plan with each table and its status" />
           </article>
 
           <article class="sm-glass-card sm-feature-card">
@@ -174,6 +175,7 @@
             </span>
             <h3 class="sm-h3">The kitchen</h3>
             <p class="sm-muted">Every new ticket is read aloud on the pass in clear voice, with course pacing and prep timers.</p>
+            <img class="sm-feature-shot" src="/assets/landing/phone-7.webp" width="480" height="720" loading="lazy" alt="Kitchen tickets on a waiter phone" />
           </article>
 
           <article class="sm-glass-card sm-feature-card">
@@ -187,6 +189,7 @@
             </span>
             <h3 class="sm-h3">The books</h3>
             <p class="sm-muted">Reconcile cash, bank transfers, and POS terminals automatically so every shift closes clean.</p>
+            <img class="sm-feature-shot" src="/assets/landing/tablet-3.webp" width="1536" height="1024" loading="lazy" alt="Daily sales on a tablet dashboard" />
           </article>
         </div>
       </section>
@@ -194,8 +197,11 @@
       
       <section class="sm-story-strip">
         <div class="sm-quote-box">
-          <p class="sm-quote-text">“Service moves fast. Your till shouldn’t be a mystery at midnight.”</p>
-          <p class="sm-mono-label">Built for operators from Lagos to London</p>
+          <img class="sm-story-shot" src="/assets/landing/phone-2.webp" width="480" height="720" loading="lazy" alt="A completed bill on a ServeIQ phone" />
+          <div>
+            <p class="sm-quote-text">“Service moves fast. Your till shouldn’t be a mystery at midnight.”</p>
+            <p class="sm-mono-label">Built for operators from Lagos to London</p>
+          </div>
         </div>
       </section>
 
@@ -206,26 +212,14 @@
           <p class="sm-muted">Swipe to see how ServeIQ adapts to your service rhythm.</p>
         </div>
         <div class="sm-snap-rail" aria-label="Venue types">
-          <article class="sm-glass-card sm-floor-card">
-            <span class="sm-mono-label">01 · Fine &amp; Casual</span>
-            <h3 class="sm-h3">Restaurant</h3>
-            <p class="sm-muted">Course-to-pass pacing, table transfers, and split bills on Friday night.</p>
-          </article>
-          <article class="sm-glass-card sm-floor-card">
-            <span class="sm-mono-label">02 · Late Night</span>
-            <h3 class="sm-h3">Bar</h3>
-            <p class="sm-muted">Open tabs, bottle service tracking, and instant pour counts across lounges.</p>
-          </article>
-          <article class="sm-glass-card sm-floor-card">
-            <span class="sm-mono-label">03 · Morning Rush</span>
-            <h3 class="sm-h3">Café</h3>
-            <p class="sm-muted">Rapid modifier taps, pastry stock alerts, and QR counter pickup.</p>
-          </article>
-          <article class="sm-glass-card sm-floor-card">
-            <span class="sm-mono-label">04 · High Volume</span>
-            <h3 class="sm-h3">Quick service</h3>
-            <p class="sm-muted">Two-tap combos, voice queue numbers, and sub-second offline receipts.</p>
-          </article>
+          @for (shop of shops; track shop.name; let i = $index) {
+            <article class="sm-glass-card sm-floor-card">
+              <img class="sm-floor-shot" [src]="shop.shot" width="700" height="875" loading="lazy" alt="" />
+              <span class="sm-mono-label">0{{ i + 1 }}</span>
+              <h3 class="sm-h3">{{ shop.name }}</h3>
+              <p class="sm-muted">{{ shop.text }}</p>
+            </article>
+          }
         </div>
       </section>
 
@@ -233,16 +227,8 @@
       <section class="sm-section">
         <h2 class="sm-h2">Bring the menu you already have.</h2>
         <div class="sm-glass-card sm-import-card">
-          <div class="sm-import-preview" aria-hidden="true">
-            <div class="sm-import-phone">
-              <div class="sm-import-screen">
-                <div class="sm-phone-notch"></div>
-                <span class="sm-mini-k" style="color: #6B570B;">Menu Imported · 42 Items</span>
-                <div class="sm-mini-row"><span>Mains &amp; Grills</span><span style="color: #166534;">Ready</span></div>
-                <div class="sm-mini-row"><span>Sides &amp; Swallows</span><span style="color: #166534;">Ready</span></div>
-                <div class="sm-mini-row"><span>Cocktails &amp; Bar</span><span style="color: #166534;">Ready</span></div>
-              </div>
-            </div>
+          <div class="sm-import-preview">
+            <img class="sm-import-shot" src="/assets/landing/phone-menu.webp" width="480" height="720" loading="lazy" alt="A menu published to the guest QR page" />
           </div>
           <ul class="sm-checklist">
             <li class="sm-check-item">
@@ -284,6 +270,7 @@
           <p class="sm-dark-copy">
             Keep taking orders, firing kitchen tickets, and printing receipts when the network drops. Every bill queues locally and reconciles the moment signal returns.
           </p>
+          <img class="sm-offline-shot" src="/assets/landing/phone-7.webp" width="480" height="720" loading="lazy" alt="Orders being taken on a phone without internet" />
           <div class="sm-sync-cue">
             <div class="sm-sync-row">
               <span>Local queue · 14 orders saved</span>
@@ -303,6 +290,7 @@
             <span class="sm-mono-label">Zero Hardware Lock-in</span>
             <h2 class="sm-h2">Works on the devices you have.</h2>
             <p class="sm-muted" style="text-wrap: balance;">Run ServeIQ on Android phones, iPads, laptops, and standard 80mm thermal printers you already own.</p>
+            <img class="sm-device-shot" src="/assets/landing/phone-3.webp" width="480" height="720" loading="lazy" alt="ServeIQ running on a phone" />
             <div class="sm-device-pills">
               <span class="sm-device-pill">Android &amp; iOS</span>
               <span class="sm-device-pill">iPad &amp; Tablets</span>
@@ -314,6 +302,8 @@
             <span class="sm-mono-label">Owner Command</span>
             <h2 class="sm-h2">A bigger view of your floor.</h2>
             <p class="sm-muted">Watch live table turnover, voids, and daily cash variance from any branch—on-site or away.</p>
+            <img class="sm-tablet-shot" [src]="tablets[2].src" width="1536" height="1024" loading="lazy" [alt]="'The ServeIQ floor plan on a tablet during ' + tablets[2].label" />
+            <p class="sm-mono-label">{{ tablets[2].label }} · {{ tablets[2].note }}</p>
           </article>
         </div>
       </section>
@@ -322,50 +312,21 @@
       <section class="sm-section">
         <h2 class="sm-h2">Questions owners ask.</h2>
         <div class="sm-faq-list">
-          <details class="sm-faq-item" open>
-            <summary class="sm-faq-summary">
-              <span>What happens if the internet goes out mid-service?</span>
-              <span class="sm-faq-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="sm-faq-body">
-              Nothing stops. ServeIQ stores every order, kitchen ticket, and payment locally on your devices and syncs cleanly as soon as your connection returns.
-            </div>
-          </details>
-
-          <details class="sm-faq-item">
-            <summary class="sm-faq-summary">
-              <span>How does ServeIQ catch cash gaps before closing?</span>
-              <span class="sm-faq-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="sm-faq-body">
-              At shift close, ServeIQ reconciles expected cash, bank transfers, and card terminal totals against settled checks so discrepancies surface immediately.
-            </div>
-          </details>
-
-          <details class="sm-faq-item">
-            <summary class="sm-faq-summary">
-              <span>Do I need to buy proprietary POS hardware?</span>
-              <span class="sm-faq-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="sm-faq-body">
-              No. You can start on the phones, tablets, and thermal receipt printers your team already uses.
-            </div>
-          </details>
-
-          <details class="sm-faq-item">
-            <summary class="sm-faq-summary">
-              <span>How long does it take to upload my menu?</span>
-              <span class="sm-faq-plus" aria-hidden="true">+</span>
-            </summary>
-            <div class="sm-faq-body">
-              Most restaurants go live the same afternoon—send us your menu PDF or spreadsheet and our onboarding team helps verify every price.
-            </div>
-          </details>
+          @for (faq of faqs; track faq.q; let first = $first) {
+            <details class="sm-faq-item" [open]="first">
+              <summary class="sm-faq-summary">
+                <span>{{ faq.q }}</span>
+                <span class="sm-faq-plus" aria-hidden="true">+</span>
+              </summary>
+              <div class="sm-faq-body">{{ faq.a }}</div>
+            </details>
+          }
         </div>
       </section>
 
       
       <section id="sm-trial" class="sm-final-cta">
+        <img class="sm-trial-shot" src="/assets/landing/trial.webp" width="1254" height="940" loading="lazy" alt="" aria-hidden="true" />
         <span class="sm-mono-label" style="color: #6B570B;">Ready for Tonight’s Service</span>
         <h2 class="sm-h2">Start your free trial.</h2>
         <div class="sm-whatsapp-note">

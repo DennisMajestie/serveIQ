@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FAQS, SHOPS, TABLET_SHOTS } from './landing-content';
 
 @Component({
   selector: 'app-landing-mobile',
@@ -11,4 +12,7 @@ import { RouterLink } from '@angular/router';
 })
 export class LandingMobileComponent {
   readonly menuOpen = signal(false);
+  readonly faqs = FAQS;
+  readonly shops = SHOPS;
+  readonly tablets = TABLET_SHOTS;
 }
