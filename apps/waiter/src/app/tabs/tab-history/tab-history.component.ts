@@ -30,7 +30,19 @@ interface ShiftGroup {
 interface TabRow {
   tab: Tab;
   billTotalKobo: number | null;
+  paymentMethod: string | null;
 }
+
+const PAYMENT_LABELS: Record<string, string> = {
+  cash: 'Cash',
+  card: 'Card',
+  transfer: 'Transfer',
+  pos: 'POS',
+  online: 'Card',
+};
+
+const paymentLabel = (method?: string | null): string =>
+  method ? (PAYMENT_LABELS[method.toLowerCase()] ?? method) : '—';
 
 @Component({
   selector: 'app-tab-history',
@@ -78,7 +90,7 @@ export class TabHistoryComponent implements OnInit {
       }
     };
 
-    for (const { tab, billTotalKobo } of rows) {
+    for (const { tab, billTotalKobo, paymentMethod } of rows) {
       // Settled amount = the bill total actually paid (charges + VAT − discount),
       // falling back to the tab subtotal when no bill exists yet.
       const amount = tab.status === 'paid'
@@ -91,7 +103,7 @@ export class TabHistoryComponent implements OnInit {
         status: tab.status === 'paid' ? 'Paid' : tab.status === 'voided' ? 'Voided' : tab.status,
         statusIcon: tab.status === 'paid' ? 'check_circle' : tab.status === 'voided' ? 'cancel' : 'help',
         amount,
-        method: (tab as any).paymentMethod ?? 'Cash',
+        method: paymentLabel(paymentMethod),
         countedInTotal: tab.status === 'paid',
       };
       const shiftId = (tab as any).shiftId;
@@ -144,10 +156,14 @@ export class TabHistoryComponent implements OnInit {
         return forkJoin(tabs.map(tab =>
           tab.status === 'paid'
             ? this.offlineData.getBill(tab.id).pipe(
-                map(bill => ({ tab, billTotalKobo: bill ? (bill.totalKobo ?? null) : null })),
-                catchError(() => of<TabRow>({ tab, billTotalKobo: null }))
+                map(bill => ({
+                  tab,
+                  billTotalKobo: bill ? (bill.totalKobo ?? null) : null,
+                  paymentMethod: bill?.paymentMethod ?? null,
+                })),
+                catchError(() => of<TabRow>({ tab, billTotalKobo: null, paymentMethod: null }))
               )
-            : of<TabRow>({ tab, billTotalKobo: null })
+            : of<TabRow>({ tab, billTotalKobo: null, paymentMethod: null })
         ));
       })
     ).subscribe({

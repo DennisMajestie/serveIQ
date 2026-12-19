@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TabsApiService, ShiftsApiService } from '@serveiq/shared/data-access';
 import { Tab, Shift } from '@serveiq/shared/models';
+import { forkJoin, of, map, catchError } from 'rxjs';
+import { OfflineDataService } from '../../services/offline-data.service';
 
 interface Transaction {
   id: string;
@@ -20,6 +22,17 @@ interface ShiftGroup {
   totalKobo: number;
 }
 
+const PAYMENT_LABELS: Record<string, string> = {
+  cash: 'Cash',
+  card: 'Card',
+  transfer: 'Transfer',
+  pos: 'POS',
+  online: 'Card',
+};
+
+const paymentLabel = (method?: string | null): string =>
+  method ? (PAYMENT_LABELS[method.toLowerCase()] ?? method) : '—';
+
 @Component({
   selector: 'app-legacy-tab-history',
   standalone: true,
@@ -36,9 +49,11 @@ export class LegacyTabHistoryComponent implements OnInit {
   }
   private tabsApi = inject(TabsApiService);
   private shiftsApi = inject(ShiftsApiService);
+  private offlineData = inject(OfflineDataService);
 
   isLoading = signal(true);
   closedTabs = signal<Tab[]>([]);
+  paymentMethods = signal<Record<string, string>>({});
   shifts = signal<Shift[]>([]);
   expandedShift = signal<string | null>(null);
 
@@ -54,7 +69,7 @@ export class LegacyTabHistoryComponent implements OnInit {
       status: t.status === 'paid' ? 'Paid' : t.status === 'voided' ? 'Voided' : t.status,
       statusIcon: t.status === 'paid' ? 'check_circle' : t.status === 'voided' ? 'cancel' : 'help',
       amount: (t as any).totalKobo ?? 0,
-      method: (t as any).paymentMethod ?? 'Cash'
+      method: paymentLabel(this.paymentMethods()[t.id])
     }));
 
     const shiftMap = new Map(shifts.filter(s => s.id).map(s => [s.id, s]));
@@ -102,6 +117,16 @@ export class LegacyTabHistoryComponent implements OnInit {
       next: (tabs) => {
         const closed = Array.isArray(tabs) ? tabs.filter(t => t.status === 'paid' || t.status === 'voided') : [];
         this.closedTabs.set(closed);
+        const paid = closed.filter(t => t.status === 'paid');
+        forkJoin(paid.map(tab =>
+          this.offlineData.getBill(tab.id).pipe(
+            map(bill => [tab.id, bill?.paymentMethod ?? ''] as const),
+            catchError(() => of([tab.id, ''] as const))
+          )
+        )).subscribe({
+          next: entries => this.paymentMethods.set(Object.fromEntries(entries)),
+          error: () => undefined
+        });
         this.isLoading.set(false);
       },
       error: () => this.isLoading.set(false)
