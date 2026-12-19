@@ -4,4 +4,4 @@ Allow: /
 Disallow: /api/
 Disallow: /app/
 
-Sitemap: https://serveiqhq.com/sitemap.xml
+Sitemap: https://serveiqhq.com/sitemap-index.xml
