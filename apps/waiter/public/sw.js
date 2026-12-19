@@ -1,4 +1,4 @@
-const CACHE_NAME = 'serveiq-cache-v4';
+const CACHE_NAME = 'serveiq-cache-v5';
 const API_CACHE = 'serveiq-api-v2';
 const STATIC_ASSETS = [
   '/',
