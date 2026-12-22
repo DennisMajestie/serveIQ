@@ -35,7 +35,7 @@ describe('LandingMobileComponent', () => {
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map((a) =>
       a.getAttribute('href'),
     );
-    expect(links).toContain('/login');
-    expect(links).toContain('/register');
+    expect(links).toContain('https://www.serveiqhq.com/login');
+    expect(links).toContain('https://www.serveiqhq.com/register');
   });
 });

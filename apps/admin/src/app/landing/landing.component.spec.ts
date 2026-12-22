@@ -46,7 +46,13 @@ describe('LandingComponent', () => {
 
   it('leads to sign-up, log-in and plans', () => {
     const links = Array.from(page().querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    ['/register', '/login', '/pricing', '/privacy', '/terms'].forEach((href) => expect(links).toContain(href));
+    [
+      'https://www.serveiqhq.com/register',
+      'https://www.serveiqhq.com/login',
+      '/pricing',
+      '/privacy',
+      '/terms',
+    ].forEach((href) => expect(links).toContain(href));
   });
 
   it('describes the page for search engines only while it is open', () => {
