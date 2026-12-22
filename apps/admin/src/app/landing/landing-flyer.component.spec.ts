@@ -2,11 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
-import {
-  Ad,
-  ENVIRONMENT_CONFIG,
-  PublicAdsApiService,
-} from '@serveiq/shared/data-access';
+import { Ad, ENVIRONMENT_CONFIG, PublicAdsApiService } from '@serveiq/shared/data-access';
 import { environment } from '../../environments/environment';
 import { LandingFlyerComponent } from './landing-flyer.component';
 
@@ -20,41 +16,43 @@ describe('LandingFlyerComponent', () => {
     sortOrder: 1,
   };
 
-  const setup = (branchId: string) => {
+  const setup = () => {
     TestBed.configureTestingModule({
       imports: [LandingFlyerComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        {
-          provide: ENVIRONMENT_CONFIG,
-          useValue: { ...environment, publicAdsBranchId: branchId },
-        },
+        { provide: ENVIRONMENT_CONFIG, useValue: environment },
       ],
     });
-    const getAds = vi.spyOn(TestBed.inject(PublicAdsApiService), 'getAds');
-    const fixture: ComponentFixture<LandingFlyerComponent> = TestBed.createComponent(LandingFlyerComponent);
-    return { fixture, getAds };
+    const getLandingAds = vi.spyOn(PublicAdsApiService.prototype, 'getLandingAds');
+    const fixture: ComponentFixture<LandingFlyerComponent> = TestBed.createComponent(
+      LandingFlyerComponent,
+    );
+    return { fixture, getLandingAds };
   };
 
-  it('renders the first usable ad as a linked banner with its title', () => {
-    const { fixture, getAds } = setup('branch-1');
-    getAds.mockReturnValue(of([ad]));
+  afterEach(() => vi.restoreAllMocks());
+
+  it('fetches universal ads with no branch and renders the first as a linked banner', () => {
+    const { fixture, getLandingAds } = setup();
+    getLandingAds.mockReturnValue(of([ad]));
 
     fixture.componentInstance.load();
     fixture.detectChanges();
 
-    expect(getAds).toHaveBeenCalledWith('branch-1');
+    expect(getLandingAds).toHaveBeenCalledTimes(1);
     const banner = fixture.nativeElement.querySelector('.si-flyer');
     expect(banner).toBeTruthy();
     expect(banner.querySelector('a').getAttribute('href')).toBe(ad.linkUrl);
     expect(banner.querySelector('img').getAttribute('src')).toBe(ad.imageUrl);
     expect(banner.querySelector('.si-flyer__badge').textContent).toContain('Happy Hour');
+    expect(fixture.nativeElement.querySelector('.si-flyer__dots')).toBeNull();
   });
 
-  it('picks the lowest sort order and skips ads without an image', () => {
-    const { fixture, getAds } = setup('branch-1');
-    getAds.mockReturnValue(
+  it('shows all usable ads sorted by sortOrder with dots and supports manual selection', () => {
+    const { fixture, getLandingAds } = setup();
+    getLandingAds.mockReturnValue(
       of([
         { ...ad, id: 'ad-2', title: 'No image', imageUrl: undefined, sortOrder: 0 },
         { ...ad, id: 'ad-3', title: 'Later', sortOrder: 5 },
@@ -65,13 +63,20 @@ describe('LandingFlyerComponent', () => {
     fixture.componentInstance.load();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.flyer()?.id).toBe('ad-4');
+    expect(fixture.componentInstance.ads().map((a) => a.id)).toEqual(['ad-4', 'ad-3']);
+    expect(fixture.componentInstance.currentAd()?.id).toBe('ad-4');
+    expect(fixture.nativeElement.querySelectorAll('.si-flyer__dot').length).toBe(2);
     expect(fixture.nativeElement.textContent).toContain('First');
+
+    fixture.componentInstance.select(1);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.currentAd()?.id).toBe('ad-3');
+    expect(fixture.nativeElement.textContent).toContain('Later');
   });
 
   it('shows nothing when there are no usable ads', () => {
-    const { fixture, getAds } = setup('branch-1');
-    getAds.mockReturnValue(of([]));
+    const { fixture, getLandingAds } = setup();
+    getLandingAds.mockReturnValue(of([]));
 
     fixture.componentInstance.load();
     fixture.detectChanges();
@@ -80,23 +85,13 @@ describe('LandingFlyerComponent', () => {
   });
 
   it('shows nothing when the request fails', () => {
-    const { fixture, getAds } = setup('branch-1');
-    getAds.mockReturnValue(throwError(() => new Error('offline')));
+    const { fixture, getLandingAds } = setup();
+    getLandingAds.mockReturnValue(throwError(() => new Error('offline')));
 
     fixture.componentInstance.load();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.flyer()).toBeNull();
-    expect(fixture.nativeElement.querySelector('.si-flyer')).toBeNull();
-  });
-
-  it('does not fetch when no landing branch is configured', () => {
-    const { fixture, getAds } = setup('');
-
-    fixture.componentInstance.load();
-    fixture.detectChanges();
-
-    expect(getAds).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.currentAd()).toBeNull();
     expect(fixture.nativeElement.querySelector('.si-flyer')).toBeNull();
   });
 });
