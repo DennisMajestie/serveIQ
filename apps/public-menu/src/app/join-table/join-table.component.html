@@ -1,31 +1,44 @@
 @if (view(); as v) {
   @if (asking()) {
-    <section class="join" aria-labelledby="join-title">
-      <h2 id="join-title">Join this table</h2>
-      <p>
-        @if (v.offer!.payerPercent > 0) {
-          Whoever pays gets <strong>{{ v.offer!.payerPercent }}% off</strong> their next visit.
-        }
+    <section class="join join-prompt" aria-labelledby="join-title">
+      <div class="join-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8" width="18" height="4" rx="1" />
+          <path d="M12 8v13" />
+          <path d="M5 12v9h14v-9" />
+          <path d="M12 8H7.5a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8Z" />
+          <path d="M12 8h4.5a2.5 2.5 0 1 0 0-5C13 3 12 8 12 8Z" />
+        </svg>
+      </div>
+      <div class="join-offer">
+        <p class="join-percent" id="join-title">{{ v.offer!.payerPercent }}% off</p>
+        <p class="join-subtitle">your next visit</p>
+      </div>
+      <p class="join-copy">
+        Join the table and pay the bill.
         @if (v.offer!.welcomePercent > 0) {
-          First time here? You get <strong>{{ v.offer!.welcomePercent }}% off</strong> yours.
+          First time here? You get {{ v.offer!.welcomePercent }}% off your next visit.
         }
       </p>
       <form (submit)="join($event)" novalidate>
-        <label for="join-name">Your name</label>
         <input
           id="join-name"
+          class="join-input"
+          aria-label="Your name"
+          placeholder="Your name"
           autocomplete="given-name"
           maxlength="80"
           [value]="name()"
           (input)="name.set($any($event.target).value)"
         />
-        <label for="join-phone">Phone number</label>
         <input
           id="join-phone"
+          class="join-input"
+          aria-label="Phone number"
+          placeholder="Phone number"
           type="tel"
           autocomplete="tel"
           maxlength="25"
-          placeholder="0801 234 5678"
           [value]="phone()"
           [attr.aria-describedby]="error() ? 'join-error' : 'join-note'"
           (input)="phone.set($any($event.target).value)"
@@ -33,14 +46,12 @@
         @if (error()) {
           <p id="join-error" class="join-error" role="alert">{{ error() }}</p>
         }
-        <div class="join-actions">
-          <button type="submit" class="join-yes" [disabled]="sending()">
-            {{ sending() ? 'Joining…' : 'Join table' }}
-          </button>
-          <button type="button" class="join-no" (click)="skip()">Not now</button>
-        </div>
+        <button type="submit" class="join-yes" [disabled]="sending()">
+          {{ sending() ? 'Joining…' : 'Join table' }}
+        </button>
+        <button type="button" class="join-no" (click)="skip()">Not now</button>
         <p id="join-note" class="join-note">
-          The restaurant will see your name and number.
+          The restaurant saves your name and number.
           <a href="https://serveiqhq.com/privacy" target="_blank" rel="noopener">Privacy</a>
         </p>
       </form>
