@@ -34,3 +34,5 @@ tmp/
 # Runtime PID files
 admin-pid.txt
 serve-pids.txt
+
+.env*

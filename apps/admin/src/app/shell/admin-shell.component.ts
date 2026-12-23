@@ -257,12 +257,6 @@ interface MobileTab {
                 <span>POS</span>
               </a>
             </li>
-            <li class="nav-item" *ngIf="permissionService.hasPermission('payment_gateway')">
-              <a class="nav-link" routerLink="/app/moniepoint-erp" routerLinkActive="active">
-                <span class="material-symbols-outlined">link</span>
-                <span>Moniepoint</span>
-              </a>
-            </li>
             <li class="nav-item" *ngIf="permissionService.hasPermission('view_billing') && profile().role !== 'super_admin'">
               <a class="nav-link" routerLink="/app/billing" routerLinkActive="active">
                 <span class="material-symbols-outlined">credit_card</span>
@@ -349,10 +343,6 @@ interface MobileTab {
                 <span class="material-symbols-outlined">notifications</span>
                 <span class="notif-dots" *ngIf="notifLoading()">...</span>
                 <span class="notification-dot" *ngIf="!notifLoading() && hasNotifications()"></span>
-              </button>
-              <button class="icon-btn">
-                <span class="material-symbols-outlined">help</span>
-                <span class="btn-text">Help</span>
               </button>
             </div>
             <div class="divider"></div>
@@ -960,9 +950,7 @@ interface MobileTab {
   `]
 })
 export class AdminShellComponent implements OnInit, OnDestroy {
-  sidebarCollapsed = signal(false);
   mobileNavOpen = signal(false);
-  mobileSearchOpen = signal(false);
   impersLoading = signal(false);
   profile = signal<{ fullName?: string; role?: string; avatarUrl?: string }>({ fullName: 'Admin', role: localStorage.getItem('userRole') || '' });
   hasNotifications = signal(false);
@@ -1033,7 +1021,6 @@ export class AdminShellComponent implements OnInit, OnDestroy {
 
   closeMobileNav() {
     this.mobileNavOpen.set(false);
-    this.mobileSearchOpen.set(false);
   }
 
   impersonating(): string | null {
@@ -1133,10 +1120,6 @@ export class AdminShellComponent implements OnInit, OnDestroy {
 
   onSearchBlur() {
     setTimeout(() => this.showDropdown.set(false), 200);
-  }
-
-  toggleSidebar() {
-    this.sidebarCollapsed.update(v => !v);
   }
 
   logout() {

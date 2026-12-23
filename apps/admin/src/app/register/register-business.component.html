@@ -37,7 +37,7 @@
             </div>
             <div>
               <h2 class="step-title">Business Profile</h2>
-              <p class="step-desc">Establish your organizational footprint.</p>
+              <p class="step-desc">Set up the restaurant or bar you want to run.</p>
             </div>
           </div>
 
@@ -48,7 +48,7 @@
               class="form-input"
               [(ngModel)]="businessName"
               name="businessName"
-              placeholder="e.g. Lumina Grand Resorts"
+              placeholder="e.g. The Terrace Kitchen"
               required
             >
           </div>
@@ -70,7 +70,7 @@
                 <span class="material-symbols-outlined text-on-surface-variant/30">visibility</span>
               </button>
             </div>
-            <p class="field-hint">At least 8 characters. Used for account authentication.</p>
+            <p class="field-hint">At least 8 characters. Staff will sign in with their own PINs.</p>
           </div>
         </div>
       }
@@ -96,7 +96,7 @@
                 class="form-input"
                 [(ngModel)]="fullName"
                 name="fullName"
-                placeholder="Alex Chen"
+                placeholder="Ada Okafor"
                 required
               >
             </div>
@@ -107,7 +107,7 @@
                 class="form-input"
                 [(ngModel)]="email"
                 name="email"
-                placeholder="alex@serveiq.com"
+                placeholder="ada@terracekitchen.ng"
                 required
               >
             </div>
@@ -116,14 +116,14 @@
       }
 
       <!-- Demo Button -->
-      <button type="button" class="demo-btn" (click)="playDemo()">
+      <a href="/#demo" class="demo-btn">
         <span class="material-symbols-outlined demo-icon">play_circle</span>
         <div class="demo-text">
           <span class="demo-title">View Demo</span>
           <span class="demo-sub">See ServeIQ in action</span>
         </div>
         <span class="material-symbols-outlined demo-arrow">arrow_forward</span>
-      </button>
+      </a>
 
       <!-- Navigation -->
       <div class="nav-row">
@@ -143,9 +143,9 @@
           <button type="submit" class="btn btn-primary glow-green" [disabled]="!canProceed() || isLoading()">
             @if (isLoading()) {
               <span class="material-symbols-outlined animate-spin">refresh</span>
-              <span>Synthesizing...</span>
+              <span>Creating your account...</span>
             } @else {
-              <span>Initiate Platform</span>
+              <span>Create account</span>
               <span class="material-symbols-outlined font-bold">bolt</span>
             }
           </button>
@@ -159,6 +159,9 @@
       <p class="login-link">
         Already registered? <a routerLink="/login">Log In</a>
       </p>
+      <p class="signup-trust">
+        14-day free trial · No card required · <a routerLink="/privacy">Privacy &amp; data policy</a>
+      </p>
     </form>
   </div>
 
@@ -167,7 +170,7 @@
     <div class="atmo-overlay"></div>
     <div class="atmo-badge">
       <div class="atmo-dot"></div>
-      <span class="atmo-label">System Core Active</span>
+      <span class="atmo-label">14-day free trial · No card required</span>
     </div>
   </div>
 </main>

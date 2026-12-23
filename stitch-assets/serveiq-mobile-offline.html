@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ServeIQ — Offline Sync &amp; Cash Reconciliation</title>
+  <style>
+    :root {
+      --si-ink: #111111;
+      --si-navy: #0B0B0B;
+      --si-gold: #A58A19;
+      --si-amber: #C8AE36;
+      --si-cream: #FCFAF4;
+      --si-muted: #64748b;
+      --si-line: rgba(15, 23, 42, .08);
+      --si-radius: 24px;
+      --si-shadow: 0 24px 70px -30px rgba(15, 23, 42, .28);
+      --si-glass: rgba(255, 255, 255, .72);
+      --si-font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+      --si-font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --si-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: #F4F0E6;
+      color: var(--si-ink);
+      font-family: var(--si-font-body);
+      font-size: 14.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    .si-shell {
+      width: 100%;
+      max-width: 390px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background:
+        radial-gradient(110% 35% at 50% 0%, rgba(200, 174, 54, .10) 0%, rgba(252, 250, 244, 0) 70%),
+        var(--si-cream);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 0 1px var(--si-line);
+    }
+
+    .si-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .si-mono {
+      font-family: var(--si-font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .si-glass-card {
+      background: var(--si-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, .92);
+      box-shadow: var(--si-shadow), 0 0 0 1px var(--si-line);
+      border-radius: var(--si-radius);
+    }
+
+    /* Sticky Header */
+    .si-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(252, 250, 244, .84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--si-line);
+    }
+
+    .si-progress-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--si-gold) 0%, var(--si-amber) 50%, var(--si-gold) 100%);
+    }
+
+    .si-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+    }
+
+    .si-header-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .si-h1 {
+      font-family: var(--si-font-display);
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      color: var(--si-navy);
+    }
+
+    .si-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .si-btn-dark {
+      background: var(--si-navy);
+      color: var(--si-cream);
+      box-shadow: 0 10px 24px -10px rgba(11, 11, 11, .5), inset 0 1px 0 rgba(255, 255, 255, .14);
+    }
+
+    .si-btn-gold {
+      background: linear-gradient(135deg, var(--si-gold) 0%, var(--si-amber) 100%);
+      color: var(--si-navy);
+      box-shadow: 0 12px 26px -12px rgba(165, 138, 25, .62), inset 0 1px 0 rgba(255, 255, 255, .42);
+      width: 100%;
+      min-height: 48px;
+      font-size: 14.5px;
+    }
+
+    /* Main Content */
+    .si-main {
+      flex: 1;
+      padding: 20px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Dark Offline Sync Panel */
+    .si-sync-panel {
+      border-radius: var(--si-radius);
+      background:
+        radial-gradient(90% 80% at 85% 15%, rgba(200, 174, 54, .24) 0%, rgba(11, 11, 11, 0) 68%),
+        var(--si-navy);
+      color: var(--si-cream);
+      padding: 20px;
+      box-shadow: var(--si-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .si-sync-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .si-sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(200, 174, 54, .36);
+      font-family: var(--si-font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--si-amber);
+    }
+
+    .si-sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--si-amber);
+      animation: si-pulse 2s ease-in-out infinite;
+    }
+
+    .si-sync-title {
+      font-family: var(--si-font-display);
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+      text-wrap: balance;
+    }
+
+    .si-sync-desc {
+      font-size: 13.5px;
+      color: rgba(252, 250, 244, .76);
+    }
+
+    .si-sync-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .si-sync-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--si-font-mono);
+      font-size: 10.5px;
+      color: rgba(252, 250, 244, .84);
+    }
+
+    .si-sync-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .14);
+      overflow: hidden;
+    }
+
+    .si-sync-fill {
+      height: 100%;
+      width: 68%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--si-gold), var(--si-amber));
+      animation: si-sync-slide 2.8s ease-in-out infinite;
+    }
+
+    /* KPI Grid */
+    .si-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .si-kpi-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .si-kpi-value {
+      font-family: var(--si-font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: var(--si-navy);
+    }
+
+    .si-kpi-value-gap {
+      color: #991B1B;
+    }
+
+    .si-kpi-sub {
+      font-size: 12px;
+      color: #475569;
+    }
+
+    /* Section Header */
+    .si-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .si-h2 {
+      font-family: var(--si-font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--si-navy);
+    }
+
+    /* Tender Breakdown */
+    .si-card-pad {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .si-tender-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--si-line);
+    }
+
+    .si-tender-row:last-of-type {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .si-tender-name {
+      font-weight: 600;
+      color: var(--si-navy);
+      font-size: 14px;
+    }
+
+    .si-tender-meta {
+      font-size: 12px;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .si-tender-right {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .si-tender-amount {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--si-navy);
+    }
+
+    .si-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--si-font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .si-pill-gap {
+      background: rgba(220, 38, 38, .12);
+      color: #991B1B;
+    }
+
+    .si-pill-ok {
+      background: rgba(22, 163, 74, .12);
+      color: #166534;
+    }
+
+    .si-pill-queue {
+      background: rgba(200, 174, 54, .18);
+      color: #6B570B;
+    }
+
+    .si-total-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--si-line);
+      font-family: var(--si-font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--si-navy);
+    }
+
+    /* Offline Queue List */
+    .si-queue-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--si-line);
+    }
+
+    .si-queue-row:first-of-type {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    /* Sign & Close Card */
+    .si-close-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: linear-gradient(155deg, rgba(200, 174, 54, .18) 0%, rgba(255, 255, 255, .82) 100%);
+    }
+
+    .si-close-note {
+      text-align: center;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    /* Bottom Nav */
+    .si-bottom-nav {
+      position: sticky;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(252, 250, 244, .9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--si-line);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 6px 12px 10px;
+    }
+
+    .si-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 48px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .si-nav-item-active {
+      color: var(--si-navy);
+    }
+
+    .si-nav-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .si-nav-item-active .si-nav-pill {
+      background: rgba(200, 174, 54, .22);
+      color: #6B570B;
+    }
+
+    @keyframes si-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .45; transform: scale(.86); }
+    }
+
+    @keyframes si-sync-slide {
+      0% { transform: translateX(-35%); }
+      50% { transform: translateX(55%); }
+      100% { transform: translateX(-35%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .si-sync-dot,
+      .si-sync-fill {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="si-shell">
+    <!-- Sticky Header -->
+    <header class="si-header">
+      <div class="si-progress-bar" aria-hidden="true"></div>
+      <div class="si-header-inner">
+        <div class="si-header-title-wrap">
+          <span class="si-mono">Victoria Island · Evening Shift</span>
+          <h1 class="si-h1">Sync &amp; Cash Close</h1>
+        </div>
+        <a href="#sync-now" class="si-btn si-btn-dark">Sync Now</a>
+      </div>
+    </header>
+
+    <main class="si-main">
+      <!-- Dark Offline Sync Status Panel -->
+      <section class="si-sync-panel" aria-label="Offline sync status">
+        <div class="si-sync-top">
+          <span class="si-sync-badge">
+            <span class="si-sync-dot" aria-hidden="true"></span>
+            Offline Queue · 6 Pending
+          </span>
+          <span class="si-mono" style="color: rgba(252,250,244,.74);">22m Outage</span>
+        </div>
+        <h2 class="si-sync-title">Local ledger secured on device</h2>
+        <p class="si-sync-desc">
+          6 checks totaling ₦118,400 were settled offline without interruption and are ready to upload.
+        </p>
+        <div class="si-sync-meter">
+          <div class="si-sync-row">
+            <span>6 / 6 signed &amp; encrypted</span>
+            <span class="si-tabular">Auto-retrying</span>
+          </div>
+          <div class="si-sync-track" aria-hidden="true">
+            <div class="si-sync-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cash Gap & Drawer Summary -->
+      <section class="si-kpi-grid" aria-label="Cash drawer summary">
+        <article class="si-glass-card si-kpi-card">
+          <span class="si-mono">Expected Cash</span>
+          <p class="si-kpi-value si-tabular">₦184,200</p>
+          <p class="si-kpi-sub">Opening float ₦25,000</p>
+        </article>
+        <article class="si-glass-card si-kpi-card">
+          <span class="si-mono">Cash Variance</span>
+          <p class="si-kpi-value si-kpi-value-gap si-tabular">-₦4,500</p>
+          <p class="si-kpi-sub">Counted ₦179,700</p>
+        </article>
+      </section>
+
+      <!-- Tender Reconciliation Breakdown -->
+      <section style="display: flex; flex-direction: column; gap: 12px;" aria-label="Tender reconciliation">
+        <div class="si-section-head">
+          <h2 class="si-h2">Tender Breakdown</h2>
+          <span class="si-mono">Shift #EV-19</span>
+        </div>
+
+        <div class="si-glass-card si-card-pad">
+          <div class="si-tender-row">
+            <div>
+              <p class="si-tender-name">Cash Drawer</p>
+              <p class="si-tender-meta si-tabular">Counted ₦179,700 of ₦184,200</p>
+            </div>
+            <div class="si-tender-right">
+              <span class="si-tender-amount si-tabular">₦179,700</span>
+              <span class="si-pill si-pill-gap">-₦4,500 Gap</span>
+            </div>
+          </div>
+
+          <div class="si-tender-row">
+            <div>
+              <p class="si-tender-name">Bank Transfers (NIP)</p>
+              <p class="si-tender-meta">19 instant alerts verified</p>
+            </div>
+            <div class="si-tender-right">
+              <span class="si-tender-amount si-tabular">₦412,000</span>
+              <span class="si-pill si-pill-ok">Verified</span>
+            </div>
+          </div>
+
+          <div class="si-tender-row">
+            <div>
+              <p class="si-tender-name">Card POS Terminals</p>
+              <p class="si-tender-meta">24 receipts batched</p>
+            </div>
+            <div class="si-tender-right">
+              <span class="si-tender-amount si-tabular">₦296,800</span>
+              <span class="si-pill si-pill-ok">Matched</span>
+            </div>
+          </div>
+
+          <div class="si-total-bar">
+            <span>Total Shift Revenue</span>
+            <span class="si-tabular">₦893,000</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Queued Offline Checks -->
+      <section style="display: flex; flex-direction: column; gap: 12px;" aria-label="Queued offline orders">
+        <div class="si-section-head">
+          <h2 class="si-h2">Queued Offline Checks</h2>
+          <span class="si-mono">3 of 6 shown</span>
+        </div>
+
+        <div class="si-glass-card si-card-pad">
+          <div class="si-queue-row">
+            <div>
+              <p class="si-tender-name">Check #1089 · Table 06</p>
+              <p class="si-tender-meta">21:14 · Bank Transfer</p>
+            </div>
+            <div class="si-tender-right">
+              <span class="si-tender-amount si-tabular">₦34,500</span>
+              <span class="si-pill si-pill-queue">Queued</span>
+            </div>
+          </div>
+
+          <div class="si-queue-row">
+            <div>
+              <p class="si-tender-name">Check #1088 · Bar Tab 02</p>
+              <p class="si-tender-meta">21:08 · Cash</p>
+            </div>
+            <div class="si-tender-right">
+              <span class="si-tender-amount si-tabular">₦28,200</span>
+              <span class="si-pill si-pill-queue">Queued</span>
+            </div>
+          </div>
+
+          <div class="si-queue-row">
+            <div>
+              <p class="si-tender-name">Check #1087 · Table 11</p>
+              <p class="si-tender-meta">20:59 · Card POS</p>
+            </div>
+            <div class="si-tender-right">
+              <span class="si-tender-amount si-tabular">₦55,700</span>
+              <span class="si-pill si-pill-queue">Queued</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sign & Close Shift -->
+      <section class="si-glass-card si-close-card" aria-label="Close shift action">
+        <a href="#close-shift" class="si-btn si-btn-gold">Sign &amp; close evening shift</a>
+        <p class="si-close-note">Audit trail locks for Chidi O. (Shift Lead) and flags the -₦4,500 cash gap.</p>
+      </section>
+    </main>
+
+    <!-- Bottom App Navigation -->
+    <nav class="si-bottom-nav" aria-label="Primary navigation">
+      <a href="#floor" class="si-nav-item">
+        <span class="si-nav-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </span>
+        <span>Floor</span>
+      </a>
+      <a href="#kitchen" class="si-nav-item">
+        <span class="si-nav-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a7 7 0 0 1 7 7c0 3.2-1.8 5.4-4 6.5V19H9v-2.5C6.8 15.4 5 13.2 5 10a7 7 0 0 1 7-7z"></path>
+            <path d="M9 22h6"></path>
+          </svg>
+        </span>
+        <span>Kitchen</span>
+      </a>
+      <a href="#inventory" class="si-nav-item">
+        <span class="si-nav-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+            <path d="m3.3 7 8.7 5 8.7-5"></path>
+            <path d="M12 22V12"></path>
+          </svg>
+        </span>
+        <span>Inventory</span>
+      </a>
+      <a href="#books" class="si-nav-item si-nav-item-active" aria-current="page">
+        <span class="si-nav-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16"></path>
+            <path d="M4 12h16"></path>
+            <path d="M4 18h10"></path>
+          </svg>
+        </span>
+        <span>Books</span>
+      </a>
+    </nav>
+  </div>
+</body>
+</html>

@@ -6,6 +6,7 @@ export interface EnvironmentConfig {
   publicMenuBaseUrl: string;
   adminBaseUrl?: string;
   production: boolean;
+  publicAdsBranchId?: string;
 }
 
 export const ENVIRONMENT_CONFIG = new InjectionToken<EnvironmentConfig>('ENVIRONMENT_CONFIG');

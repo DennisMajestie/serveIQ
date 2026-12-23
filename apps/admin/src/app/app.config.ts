@@ -2,7 +2,8 @@ import {
   ApplicationConfig,
   ErrorHandler,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideClientHydration } from '@angular/platform-browser';
+import { provideRouter, TitleStrategy } from '@angular/router';
 import {
   provideHttpClient,
   withInterceptorsFromDi,
@@ -12,11 +13,14 @@ import {
 import { AuthInterceptor, ENVIRONMENT_CONFIG } from '@serveiq/shared/data-access';
 import { appRoutes } from './app.routes';
 import { environment } from '../environments/environment';
+import { SeoTitleStrategy } from './core/seo-title.strategy';
 import { ChunkErrorHandler } from './core/chunk-error-handler.class';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(appRoutes),
+    provideClientHydration(),
+    { provide: TitleStrategy, useClass: SeoTitleStrategy },
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
     {
       provide: HTTP_INTERCEPTORS,
@@ -32,4 +36,4 @@ export const appConfig: ApplicationConfig = {
       useClass: ChunkErrorHandler,
     },
   ],
-};
+};

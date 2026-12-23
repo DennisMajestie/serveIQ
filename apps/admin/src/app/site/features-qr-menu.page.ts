@@ -15,8 +15,8 @@ interface FeatureItem {
   template: `
     <app-page-header
       eyebrow="Guest Experience"
-      title="Guests scan, order, and track — right from their phone"
-      subtitle="No app install. No waiting. A QR code at the table opens a fast, mobile-optimised menu where guests do everything themselves."
+      title="Guests scan, browse and follow their food on their phone"
+      subtitle="No app to install. The QR code opens your menu in the browser. Guests at a table can call a waiter, and takeaway guests can place their own order."
       [breadcrumbs]="[{ label: 'Home', url: '/' }, { label: 'QR Menu' }]"
     />
     <main class="qr">
@@ -108,15 +108,15 @@ export class QrMenuPageComponent extends SitePageComponent {
   readonly features: FeatureItem[] = [
     {
       title: 'Browse the Menu',
-      body: 'Full menu with photos, descriptions, prices and dietary info — hosted at your branded public URL.',
+      body: 'Your full menu with photos, descriptions and prices. Dishes that have run out are marked as sold out.',
     },
     {
-      title: 'Place Orders',
-      body: 'Guests add items directly from their phone. Orders appear instantly in the kitchen — no waiter relay needed.',
+      title: 'Takeaway Orders',
+      body: 'Takeaway guests order from their phone, add requests such as “no onions”, and choose pickup or delivery where you offer it. At a table, your waiter takes the order.',
     },
     {
       title: 'Live Tracking',
-      body: 'Guests watch their order move through Received → In Progress → Ready — updated in real time via WebSocket.',
+      body: 'Guests watch their order move through Received → In Progress → Ready — updated as it happens.',
     },
     {
       title: 'Call a Waiter',
@@ -124,7 +124,7 @@ export class QrMenuPageComponent extends SitePageComponent {
     },
     {
       title: 'View & Pay Bill',
-      body: 'Guests can view their bill breakdown and settle their share right from the same screen.',
+      body: 'Guests can see their bill and ask to pay by cash or card. Staff are told at once.',
     },
     {
       title: 'No Install Required',

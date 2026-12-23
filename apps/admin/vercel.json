@@ -4,6 +4,18 @@
   "outputDirectory": "../../dist/apps/admin/browser",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/login",
+      "destination": "https://www.serveiqhq.com/login",
+      "permanent": false
+    },
+    {
+      "source": "/register",
+      "destination": "https://www.serveiqhq.com/register",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/v1/(.*)",
@@ -11,7 +23,7 @@
     },
     {
       "source": "/((?!.*\\.).*)",
-      "destination": "/"
+      "destination": "/index.csr"
     }
   ],
   "headers": [

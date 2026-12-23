@@ -1,0 +1,441 @@
+<div class="sm-shell">
+
+    <header class="sm-header">
+      <div class="sm-progress-bar" aria-hidden="true"></div>
+      <div class="sm-header-inner">
+        <a href="#sm-top" class="sm-brand-link" aria-label="ServeIQ Home">
+          <img src="/assets/brand/serveiq-logo.png" alt="ServeIQ emblem" class="sm-logo-emblem">
+          <span class="sm-logo-wordmark">Serve<span>IQ</span></span>
+        </a>
+        <div class="sm-header-actions">
+          <a href="https://www.serveiqhq.com/login" class="sm-btn sm-btn-sm sm-btn-ghost">Login</a>
+          <a href="https://www.serveiqhq.com/register" class="sm-btn sm-btn-sm sm-btn-dark">Start trial</a>
+          <button
+            type="button"
+            class="sm-menu-btn"
+            [attr.aria-expanded]="menuOpen()"
+            [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+            (click)="menuOpen.set(!menuOpen())"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      @if (menuOpen()) {
+        <nav class="sm-mobile-nav" aria-label="Mobile navigation">
+          <a href="#sm-live-demo" (click)="menuOpen.set(false)">Live demo</a>
+          <a href="#sm-top" (click)="menuOpen.set(false)">Features</a>
+          <a routerLink="/pricing" (click)="menuOpen.set(false)">Pricing</a>
+          <a routerLink="/about" (click)="menuOpen.set(false)">About</a>
+          <a routerLink="/contact" (click)="menuOpen.set(false)">Support</a>
+          <a href="https://www.serveiqhq.com/login" (click)="menuOpen.set(false)">Login</a>
+          <a href="https://www.serveiqhq.com/register" (click)="menuOpen.set(false)">Start free trial</a>
+        </nav>
+      }
+    </header>
+
+    <main id="sm-top">
+      <app-landing-flyer />
+
+      <section class="sm-hero">
+        <div class="sm-hero-copy">
+          <span class="sm-eyebrow">
+            <span class="sm-eyebrow-dot" aria-hidden="true"></span>
+            THE RESTAURANT POS MADE FOR AFRICA AND THE WORLD
+          </span>
+          <h1 class="sm-h1">
+            Every order heard.
+            <span class="sm-h1-gold">Every naira counted.</span>
+          </h1>
+          <p class="sm-lead">
+            ServeIQ reads orders aloud in the kitchen, keeps working without internet, and shows any cash gap before you close.
+          </p>
+          <div class="sm-hero-actions">
+            <a href="https://www.serveiqhq.com/register" class="sm-btn sm-btn-dark">Start free trial</a>
+            <a href="#sm-live-demo" class="sm-text-link">Try the live demo →</a>
+          </div>
+        </div>
+
+        <div class="sm-phone-stage" aria-label="ServeIQ mobile POS and QR menu preview">
+          <div class="sm-stage-glow" aria-hidden="true"></div>
+
+          
+          <div class="sm-phone-frame sm-phone-left" aria-hidden="true">
+            <img class="sm-phone-shot" src="/assets/landing/phone-menu.webp" width="480" height="720" alt="" />
+          </div>
+
+          
+          <div class="sm-phone-frame sm-phone-right" aria-hidden="true">
+            <img class="sm-phone-shot" src="/assets/landing/phone-menu-grid.webp" width="480" height="720" alt="" />
+          </div>
+
+          
+          <div class="sm-phone-frame sm-phone-center">
+            <img
+              class="sm-phone-shot"
+              src="/assets/landing/phone-dashboard.webp"
+              width="640"
+              height="960"
+              alt="The ServeIQ dashboard with today's revenue, orders and tables"
+            />
+          </div>
+
+          <div class="sm-floating-payment">
+            <div class="sm-payment-left">
+              <span class="sm-payment-dot" aria-hidden="true"></span>
+              <span class="sm-payment-text sm-tabular">Payment received · ₦22,200</span>
+            </div>
+            <span class="sm-payment-badge">Paid</span>
+          </div>
+        </div>
+
+        <p class="sm-reassurance">14 day free trial. No card required.</p>
+      </section>
+
+      
+      <div class="sm-marquee" aria-label="Platform capabilities">
+        <div class="sm-marquee-track">
+          <span class="sm-marquee-item">QR MENUS <span class="sm-gold-dot" aria-hidden="true"></span> KITCHEN TICKETS <span class="sm-gold-dot" aria-hidden="true"></span> LIVE FLOOR PLAN <span class="sm-gold-dot" aria-hidden="true"></span> OFFLINE ORDERS <span class="sm-gold-dot" aria-hidden="true"></span></span>
+          <span class="sm-marquee-item" aria-hidden="true">QR MENUS <span class="sm-gold-dot"></span> KITCHEN TICKETS <span class="sm-gold-dot"></span> LIVE FLOOR PLAN <span class="sm-gold-dot"></span> OFFLINE ORDERS <span class="sm-gold-dot"></span></span>
+        </div>
+      </div>
+
+      <div class="sm-truststrip">
+        <span>Nigerian company · Based in Abuja</span>
+        <span>Support Mon–Sat, 8am–6pm WAT</span>
+        <span>Payments via Paystack, OPay &amp; Moniepoint</span>
+        <a routerLink="/privacy">Privacy &amp; data policy</a>
+      </div>
+
+      
+      <section id="sm-live-demo" class="sm-section">
+        <span class="sm-mono-label">Interactive Bill</span>
+        <h2 class="sm-h2" style="margin-top: 6px;">Close a bill. Right here.</h2>
+
+        <div class="sm-glass-card sm-demo-card">
+          <div class="sm-demo-top">
+            <div>
+              <p class="sm-mono-label">Table 04 · Terrace</p>
+              <h3 class="sm-h3" style="margin-top: 2px;">Guest Check #1084</h3>
+            </div>
+            <span class="sm-paid-pill">Paid</span>
+          </div>
+
+          <div class="sm-chip-row" aria-label="Order settlement options">
+            <span class="sm-order-chip sm-order-chip-active">Full bill</span>
+            <span class="sm-order-chip">Card + cash</span>
+            <span class="sm-order-chip">Transfer + Cash</span>
+          </div>
+
+          <div class="sm-bill-rows">
+            <div class="sm-bill-row">
+              <span class="sm-bill-item"><span class="sm-bill-qty sm-tabular">2×</span>Smoky Jollof &amp; Croaker</span>
+              <span class="sm-bill-price sm-tabular">₦14,800</span>
+            </div>
+            <div class="sm-bill-row">
+              <span class="sm-bill-item"><span class="sm-bill-qty sm-tabular">1×</span>Chapman Pitcher</span>
+              <span class="sm-bill-price sm-tabular">₦5,400</span>
+            </div>
+            <div class="sm-bill-row">
+              <span class="sm-bill-item"><span class="sm-bill-qty sm-tabular">1×</span>Goat Meat Pepper Soup</span>
+              <span class="sm-bill-price sm-tabular">₦2,000</span>
+            </div>
+          </div>
+
+          <div class="sm-bill-total">
+            <span>Total settled</span>
+            <span class="sm-tabular">₦22,200</span>
+          </div>
+
+          <a href="https://www.serveiqhq.com/register" class="sm-btn sm-btn-gold sm-btn-full">Settle bill &amp; close shift</a>
+        </div>
+      </section>
+
+      <section class="sm-section sm-payments">
+        <span class="sm-mono-label">Payments</span>
+        <h2 class="sm-h2" style="margin-top: 6px;">Pay the way your guests already pay.</h2>
+        <div class="sm-pay-card">
+          <div class="sm-pay-card__top">
+            <div>
+              <p class="sm-mono-label">Table 04 · Terrace</p>
+              <h3 class="sm-h3" style="margin-top: 2px;">One bill, any payment</h3>
+            </div>
+            <span class="sm-paid-pill">Paid · ₦22,200</span>
+          </div>
+          <div class="sm-pay-providers">
+            <div class="sm-pay-provider">
+              <span class="sm-pay-logo"><img src="/assets/payments/paystack.webp" alt="Paystack" loading="lazy" /></span>
+              <span>
+                <b>Paystack</b>
+                <small>Cards and bank transfers paid online, confirmed on the spot.</small>
+              </span>
+            </div>
+            <div class="sm-pay-provider">
+              <span class="sm-pay-logo"><img src="/assets/payments/opay.webp" alt="OPay" loading="lazy" /></span>
+              <span>
+                <b>OPay</b>
+                <small>Guests pay from their wallet or bank app, and the bill settles itself.</small>
+              </span>
+            </div>
+            <div class="sm-pay-provider">
+              <span class="sm-pay-logo"><img src="/assets/payments/moniepoint.webp" alt="Moniepoint" loading="lazy" /></span>
+              <span>
+                <b>Moniepoint</b>
+                <small>Card machines and bank terminals tied to the right table and bill.</small>
+              </span>
+            </div>
+          </div>
+          <p class="sm-pay-note">Every payment lands on the right bill, with no double-charging.</p>
+        </div>
+      </section>
+
+      
+      <section class="sm-section" style="padding-top: 8px;">
+        <h2 class="sm-h2">The floor, the kitchen and the books. Connected.</h2>
+        <div class="sm-stack">
+          <article class="sm-glass-card sm-feature-card">
+            <span class="sm-icon-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+                <path d="M20 14v7h-6"></path>
+              </svg>
+            </span>
+            <h3 class="sm-h3">The floor</h3>
+            <p class="sm-muted">Live table status, QR table ordering, and one clear bill for the table so servers stay with guests.</p>
+            <img class="sm-feature-shot" src="/assets/landing/floor.webp" width="1400" height="655" loading="lazy" alt="The ServeIQ floor plan with each table and its status" />
+          </article>
+
+          <article class="sm-glass-card sm-feature-card">
+            <span class="sm-icon-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a7 7 0 0 1 7 7c0 3.2-1.8 5.4-4 6.5V19H9v-2.5C6.8 15.4 5 13.2 5 10a7 7 0 0 1 7-7z"></path>
+                <path d="M9 22h6"></path>
+              </svg>
+            </span>
+            <h3 class="sm-h3">The kitchen</h3>
+            <p class="sm-muted">Every new ticket is read aloud on the pass in clear voice, with course pacing and prep timers.</p>
+            <img class="sm-feature-shot" src="/assets/landing/phone-7.webp" width="480" height="720" loading="lazy" alt="Kitchen tickets on a waiter phone" />
+          </article>
+
+          <article class="sm-glass-card sm-feature-card">
+            <span class="sm-icon-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 6h16"></path>
+                <path d="M4 12h16"></path>
+                <path d="M4 18h10"></path>
+                <circle cx="18" cy="18" r="2.5"></circle>
+              </svg>
+            </span>
+            <h3 class="sm-h3">The books</h3>
+            <p class="sm-muted">Reconcile cash, bank transfers, and POS terminals automatically so every shift closes clean.</p>
+            <img class="sm-feature-shot" src="/assets/landing/tablet-3.webp" width="1536" height="1024" loading="lazy" alt="Daily sales on a tablet dashboard" />
+          </article>
+        </div>
+      </section>
+
+      
+      <section class="sm-story-strip">
+        <div class="sm-quote-box">
+          <img class="sm-story-shot" src="/assets/landing/phone-2.webp" width="480" height="720" loading="lazy" alt="A completed bill on a ServeIQ phone" />
+          <div>
+            <p class="sm-quote-text">“Service moves fast. Your till shouldn’t be a mystery at midnight.”</p>
+            <p class="sm-mono-label">Built for operators from Lagos to London</p>
+          </div>
+        </div>
+      </section>
+
+      
+      <section class="sm-snap-section">
+        <div class="sm-snap-header">
+          <h2 class="sm-h2">One platform. Every kind of floor.</h2>
+          <p class="sm-muted">Swipe to see how ServeIQ adapts to your service rhythm.</p>
+        </div>
+        <div class="sm-snap-rail" aria-label="Venue types">
+          @for (shop of shops; track shop.name; let i = $index) {
+            <article class="sm-glass-card sm-floor-card">
+              <img class="sm-floor-shot" [src]="shop.shot" width="700" height="875" loading="lazy" alt="" />
+              <span class="sm-mono-label">0{{ i + 1 }}</span>
+              <h3 class="sm-h3">{{ shop.name }}</h3>
+              <p class="sm-muted">{{ shop.text }}</p>
+            </article>
+          }
+        </div>
+      </section>
+
+      
+      <section class="sm-section">
+        <h2 class="sm-h2">Bring the menu you already have.</h2>
+        <div class="sm-glass-card sm-import-card">
+          <div class="sm-import-preview">
+            <img class="sm-import-shot" src="/assets/landing/phone-menu.webp" width="480" height="720" loading="lazy" alt="A menu published to the guest QR page" />
+          </div>
+          <ul class="sm-checklist">
+            <li class="sm-check-item">
+              <span class="sm-check-icon" aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+              <span>Snap a photo, upload a PDF, or drop in your existing spreadsheet.</span>
+            </li>
+            <li class="sm-check-item">
+              <span class="sm-check-icon" aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+              <span>Categories, sides, and prices are structured cleanly in minutes.</span>
+            </li>
+            <li class="sm-check-item">
+              <span class="sm-check-icon" aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+              <span>Publish once to handhelds, kitchen displays, and table QR codes.</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      
+      <section class="sm-dark-wrap">
+        <div class="sm-dark-panel">
+          <div class="sm-dark-top">
+            <div class="sm-dark-brand">
+              <img src="/assets/brand/serveiq-dark-logo.png" alt="ServeIQ emblem" class="sm-logo-emblem">
+              <span class="sm-dark-wordmark">Serve<span>IQ</span></span>
+            </div>
+            <span class="sm-offline-badge">
+              <span class="sm-sync-dot" aria-hidden="true"></span>
+              Offline Ready
+            </span>
+          </div>
+          <h2 class="sm-dark-h2">Internet off. Business on.</h2>
+          <p class="sm-dark-copy">
+            Keep taking orders, firing kitchen tickets, and printing receipts when the network drops. Every bill queues locally and reconciles the moment signal returns.
+          </p>
+          <img class="sm-offline-shot" src="/assets/landing/phone-7.webp" width="480" height="720" loading="lazy" alt="Orders being taken on a phone without internet" />
+          <div class="sm-sync-cue">
+            <div class="sm-sync-row">
+              <span>Local queue · 14 orders saved</span>
+              <span class="sm-tabular">Auto-syncing</span>
+            </div>
+            <div class="sm-sync-track" aria-hidden="true">
+              <div class="sm-sync-fill"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      
+      <section id="sm-devices" class="sm-section" style="padding-top: 8px;">
+        <div class="sm-device-grid">
+          <article class="sm-glass-card sm-device-card">
+            <span class="sm-mono-label">Zero Hardware Lock-in</span>
+            <h2 class="sm-h2">Works on the devices you have.</h2>
+            <p class="sm-muted" style="text-wrap: balance;">Run ServeIQ on Android phones, iPads, laptops, and standard 80mm thermal printers you already own.</p>
+            <img class="sm-device-shot" src="/assets/landing/phone-3.webp" width="480" height="720" loading="lazy" alt="ServeIQ running on a phone" />
+            <div class="sm-device-pills">
+              <span class="sm-device-pill">Android &amp; iOS</span>
+              <span class="sm-device-pill">iPad &amp; Tablets</span>
+              <span class="sm-device-pill">80mm Printers</span>
+            </div>
+          </article>
+
+          <article class="sm-glass-card sm-device-card">
+            <span class="sm-mono-label">Owner Command</span>
+            <h2 class="sm-h2">A bigger view of your floor.</h2>
+            <p class="sm-muted">Watch live table turnover, voids, and daily cash variance from any branch—on-site or away.</p>
+            <img class="sm-tablet-shot" [src]="tablets[2].src" width="1536" height="1024" loading="lazy" [alt]="'The ServeIQ floor plan on a tablet during ' + tablets[2].label" />
+            <p class="sm-mono-label">{{ tablets[2].label }} · {{ tablets[2].note }}</p>
+          </article>
+        </div>
+      </section>
+
+      
+      <section class="sm-section">
+        <h2 class="sm-h2">Questions owners ask.</h2>
+        <div class="sm-faq-list">
+          @for (faq of faqs; track faq.q; let first = $first) {
+            <details class="sm-faq-item" [open]="first">
+              <summary class="sm-faq-summary">
+                <span>{{ faq.q }}</span>
+                <span class="sm-faq-plus" aria-hidden="true">+</span>
+              </summary>
+              <div class="sm-faq-body">{{ faq.a }}</div>
+            </details>
+          }
+        </div>
+      </section>
+
+      
+      <section id="sm-trial" class="sm-final-cta">
+        <img class="sm-trial-shot" src="/assets/landing/trial.webp" width="1254" height="940" loading="lazy" alt="" aria-hidden="true" />
+        <span class="sm-mono-label" style="color: #6B570B;">Ready for Tonight’s Service</span>
+        <h2 class="sm-h2">Start your free trial.</h2>
+        <div class="sm-whatsapp-note">
+          <span class="sm-wa-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.885-9.885 9.885"></path>
+            </svg>
+          </span>
+          <span>Need a hand importing your menu? Message our onboarding team on WhatsApp anytime.</span>
+        </div>
+        <a href="https://www.serveiqhq.com/register" class="sm-btn sm-btn-dark sm-btn-full">Start free trial</a>
+      </section>
+    </main>
+
+    
+    <footer class="sm-footer">
+      <a href="#sm-top" class="sm-brand-link" aria-label="ServeIQ Home">
+        <img src="/assets/brand/serveiq-logo.png" alt="ServeIQ emblem" class="sm-logo-emblem">
+        <span class="sm-logo-wordmark">Serve<span>IQ</span></span>
+      </a>
+
+      <div class="sm-footer-grid">
+        <div class="sm-footer-col">
+          <span class="sm-footer-title">Product</span>
+          <a href="#sm-live-demo" class="sm-footer-link">Live Demo</a>
+          <a routerLink="/pricing" class="sm-footer-link">Pricing</a>
+          <a href="#sm-devices" class="sm-footer-link">Hardware</a>
+        </div>
+        <div class="sm-footer-col">
+          <span class="sm-footer-title">Features</span>
+          <a routerLink="/features/qr-menu" class="sm-footer-link">QR Menus</a>
+          <a routerLink="/features/pos" class="sm-footer-link">Voice Kitchen</a>
+          <a routerLink="/features/offline-mode" class="sm-footer-link">Offline Mode</a>
+        </div>
+        <div class="sm-footer-col">
+          <span class="sm-footer-title">Company</span>
+          <a routerLink="/about" class="sm-footer-link">About</a>
+          <a routerLink="/contact" class="sm-footer-link">Talk to us</a>
+          <a routerLink="/contact" class="sm-footer-link">Support</a>
+        </div>
+        <div class="sm-footer-col">
+          <span class="sm-footer-title">Account</span>
+          <a href="https://www.serveiqhq.com/login" class="sm-footer-link">Login</a>
+          <a href="https://www.serveiqhq.com/register" class="sm-footer-link">Start Free Trial</a>
+          <a routerLink="/privacy" class="sm-footer-link">Privacy</a>
+        </div>
+      </div>
+
+      <div class="sm-footer-bottom">
+        <span>14 day free trial. No card required.</span>
+        <span>ServeIQ</span>
+      </div>
+    </footer>
+
+    <a
+      class="sm-whatsapp"
+      href="https://wa.me/2347010361332?text=Hello%20ServeIQ%2C%20I%27d%20like%20to%20know%20more"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Chat with ServeIQ on WhatsApp"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.885-9.885 9.885" />
+      </svg>
+    </a>
+  </div>

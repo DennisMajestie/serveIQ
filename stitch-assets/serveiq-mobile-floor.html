@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ServeIQ — Live Floor Plan &amp; Table Orders</title>
+  <style>
+    :root {
+      --si-ink: #111111;
+      --si-navy: #0B0B0B;
+      --si-gold: #A58A19;
+      --si-amber: #C8AE36;
+      --si-cream: #FCFAF4;
+      --si-muted: #64748b;
+      --si-line: rgba(15, 23, 42, .08);
+      --si-radius: 24px;
+      --si-shadow: 0 24px 70px -30px rgba(15, 23, 42, .28);
+      --si-glass: rgba(255, 255, 255, .76);
+      --si-font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+      --si-font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --si-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: #EFECE2;
+      color: var(--si-ink);
+      font-family: var(--si-font-body);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    .si-shell {
+      width: 100%;
+      max-width: 390px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background:
+        radial-gradient(110% 35% at 50% 0%, rgba(200, 174, 54, .12) 0%, rgba(252, 250, 244, 0) 70%),
+        var(--si-cream);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 0 1px var(--si-line);
+    }
+
+    .si-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .si-mono {
+      font-family: var(--si-font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .si-glass-card {
+      background: var(--si-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, .94);
+      box-shadow: var(--si-shadow), 0 0 0 1px var(--si-line);
+      border-radius: var(--si-radius);
+    }
+
+    /* Sticky Header */
+    .si-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(252, 250, 244, .84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--si-line);
+    }
+
+    .si-progress-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--si-gold) 0%, #E7D272 35%, var(--si-amber) 65%, var(--si-gold) 100%);
+      background-size: 220% 100%;
+      animation: si-shimmer 3.2s linear infinite;
+    }
+
+    .si-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 20px;
+    }
+
+    .si-header-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .si-h1 {
+      font-family: var(--si-font-display);
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      color: var(--si-navy);
+    }
+
+    .si-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .si-btn-dark {
+      background: var(--si-navy);
+      color: var(--si-cream);
+      box-shadow: 0 10px 24px -10px rgba(11, 11, 11, .5), inset 0 1px 0 rgba(255, 255, 255, .14);
+    }
+
+    .si-btn-ghost {
+      background: rgba(255, 255, 255, .92);
+      color: var(--si-ink);
+      border: 1px solid var(--si-line);
+    }
+
+    .si-btn-gold {
+      background: linear-gradient(135deg, var(--si-gold) 0%, var(--si-amber) 100%);
+      color: var(--si-navy);
+      box-shadow: 0 12px 26px -12px rgba(165, 138, 25, .62), inset 0 1px 0 rgba(255, 255, 255, .45);
+      height: 38px;
+      padding: 0 16px;
+      font-size: 12.5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .si-btn-gold::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, .42) 50%, transparent 80%);
+      transform: translateX(-120%);
+      animation: si-sheen 3.6s ease-in-out infinite;
+    }
+
+    /* Main */
+    .si-main {
+      flex: 1;
+      padding: 16px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Zone Filter Rail */
+    .si-filter-rail {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .si-filter-rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .si-filter-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .86);
+      border: 1px solid var(--si-line);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--si-ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .si-filter-pill-active {
+      background: var(--si-navy);
+      color: var(--si-cream);
+      border-color: var(--si-navy);
+    }
+
+    /* Table Grid */
+    .si-table-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .si-table-card {
+      padding: 14px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .si-table-card-selected {
+      background: var(--si-navy);
+      color: var(--si-cream);
+      box-shadow: var(--si-shadow);
+    }
+
+    .si-table-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .si-table-id {
+      font-family: var(--si-font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .si-table-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-family: var(--si-font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .si-status-busy {
+      background: rgba(200, 174, 54, .18);
+      color: #6B570B;
+    }
+
+    .si-status-open {
+      background: rgba(15, 23, 42, .06);
+      color: #475569;
+    }
+
+    .si-status-paid {
+      background: rgba(22, 163, 74, .12);
+      color: #166534;
+    }
+
+    .si-status-qr {
+      background: rgba(200, 174, 54, .22);
+      color: var(--si-amber);
+      border: 1px solid rgba(200, 174, 54, .36);
+    }
+
+    .si-pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--si-amber);
+      animation: si-pulse 1.8s ease-in-out infinite;
+    }
+
+    .si-table-amount {
+      font-family: var(--si-font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .si-table-meta {
+      font-size: 11.5px;
+      color: #475569;
+    }
+
+    .si-table-card-selected .si-table-meta {
+      color: rgba(252, 250, 244, .74);
+    }
+
+    /* Active Table Drawer Card */
+    .si-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .si-h2 {
+      font-family: var(--si-font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--si-navy);
+    }
+
+    .si-check-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .si-check-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 0;
+      border-top: 1px solid var(--si-line);
+      border-bottom: 1px solid var(--si-line);
+    }
+
+    .si-check-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .si-check-qty {
+      color: #475569;
+      font-size: 11.5px;
+      margin-right: 5px;
+    }
+
+    .si-check-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Bottom Nav */
+    .si-bottom-nav {
+      position: sticky;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(252, 250, 244, .9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--si-line);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 6px 12px 10px;
+    }
+
+    .si-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 46px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .si-nav-item-active {
+      color: var(--si-navy);
+    }
+
+    .si-nav-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .si-nav-item-active .si-nav-pill {
+      background: rgba(200, 174, 54, .22);
+      color: #6B570B;
+    }
+
+    @keyframes si-shimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes si-sheen {
+      0%, 55% { transform: translateX(-120%); }
+      100% { transform: translateX(140%); }
+    }
+
+    @keyframes si-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .45; transform: scale(.86); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .si-progress-bar,
+      .si-btn-gold::after,
+      .si-pulse-dot {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="si-shell">
+    <!-- Sticky Header -->
+    <header class="si-header">
+      <div class="si-progress-bar" aria-hidden="true"></div>
+      <div class="si-header-inner">
+        <div class="si-header-title-wrap">
+          <span class="si-mono">Victoria Island · Dinner Service</span>
+          <h1 class="si-h1">Live Floor Plan</h1>
+        </div>
+        <a href="#new-order" class="si-btn si-btn-dark">+ New Order</a>
+      </div>
+    </header>
+
+    <main class="si-main">
+      <!-- Zone Filters -->
+      <div class="si-filter-rail" aria-label="Floor zones">
+        <button type="button" class="si-filter-pill si-filter-pill-active">All Tables (12)</button>
+        <button type="button" class="si-filter-pill">Terrace (6)</button>
+        <button type="button" class="si-filter-pill">Main Hall (4)</button>
+        <button type="button" class="si-filter-pill">Bar (2)</button>
+      </div>
+
+      <!-- Floor Table Grid -->
+      <section class="si-table-grid" aria-label="Tables">
+        <article class="si-glass-card si-table-card">
+          <div class="si-table-top">
+            <span class="si-table-id">T01</span>
+            <span class="si-table-status si-status-busy">Fired</span>
+          </div>
+          <p class="si-table-amount si-tabular">₦42,800</p>
+          <p class="si-table-meta">Terrace · 4 guests · 28m</p>
+        </article>
+
+        <article class="si-glass-card si-table-card">
+          <div class="si-table-top">
+            <span class="si-table-id">T02</span>
+            <span class="si-table-status si-status-open">Open</span>
+          </div>
+          <p class="si-table-amount si-tabular">₦0</p>
+          <p class="si-table-meta">Terrace · 2 seats ready</p>
+        </article>
+
+        <article class="si-glass-card si-table-card">
+          <div class="si-table-top">
+            <span class="si-table-id">T04</span>
+            <span class="si-table-status si-status-paid">Paid</span>
+          </div>
+          <p class="si-table-amount si-tabular">₦22,200</p>
+          <p class="si-table-meta">Terrace · Clearing</p>
+        </article>
+
+        <article class="si-table-card si-table-card-selected" aria-current="true">
+          <div class="si-table-top">
+            <span class="si-table-id">T05</span>
+            <span class="si-table-status si-status-qr">
+              <span class="si-pulse-dot" aria-hidden="true"></span>
+              QR New
+            </span>
+          </div>
+          <p class="si-table-amount si-tabular">₦68,400</p>
+          <p class="si-table-meta">Main Hall · 6 guests</p>
+        </article>
+
+        <article class="si-glass-card si-table-card">
+          <div class="si-table-top">
+            <span class="si-table-id">T06</span>
+            <span class="si-table-status si-status-busy">Bill</span>
+          </div>
+          <p class="si-table-amount si-tabular">₦34,500</p>
+          <p class="si-table-meta">Main Hall · 4 guests</p>
+        </article>
+
+        <article class="si-glass-card si-table-card">
+          <div class="si-table-top">
+            <span class="si-table-id">B02</span>
+            <span class="si-table-status si-status-busy">Tab</span>
+          </div>
+          <p class="si-table-amount si-tabular">₦28,200</p>
+          <p class="si-table-meta">Bar · 2 guests · 41m</p>
+        </article>
+      </section>
+
+      <!-- Selected Table Active Check -->
+      <section style="display: flex; flex-direction: column; gap: 10px;" aria-label="Selected table order">
+        <div class="si-section-head">
+          <h2 class="si-h2">Table 05 · QR Order</h2>
+          <span class="si-mono">Check #1091</span>
+        </div>
+
+        <div class="si-glass-card si-check-card">
+          <div class="si-check-rows">
+            <div class="si-check-row">
+              <span><span class="si-check-qty si-tabular">2×</span>Grilled Tilapia &amp; Yam</span>
+              <span class="si-tabular" style="font-weight: 600;">₦32,000</span>
+            </div>
+            <div class="si-check-row">
+              <span><span class="si-check-qty si-tabular">1×</span>Smoky Jollof Platter</span>
+              <span class="si-tabular" style="font-weight: 600;">₦18,400</span>
+            </div>
+            <div class="si-check-row">
+              <span><span class="si-check-qty si-tabular">3×</span>Palm Wine Spritz</span>
+              <span class="si-tabular" style="font-weight: 600;">₦18,000</span>
+            </div>
+          </div>
+
+          <div class="si-check-actions">
+            <a href="#fire-kitchen" class="si-btn si-btn-gold">Fire to voice kitchen</a>
+            <a href="#split-bill" class="si-btn si-btn-ghost" style="height: 38px;">Split</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom App Navigation -->
+    <nav class="si-bottom-nav" aria-label="Primary navigation">
+      <a href="#floor" class="si-nav-item si-nav-item-active" aria-current="page">
+        <span class="si-nav-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </span>
+        <span>Floor</span>
+      </a>
+      <a href="#kitchen" class="si-nav-item">
+        <span class="si-nav-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a7 7 0 0 1 7 7c0 3.2-1.8 5.4-4 6.5V19H9v-2.5C6.8 15.4 5 13.2 5 10a7 7 0 0 1 7-7z"></path>
+            <path d="M9 22h6"></path>
+          </svg>
+        </span>
+        <span>Kitchen</span>
+      </a>
+      <a href="#inventory" class="si-nav-item">
+        <span class="si-nav-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+            <path d="m3.3 7 8.7 5 8.7-5"></path>
+            <path d="M12 22V12"></path>
+          </svg>
+        </span>
+        <span>Inventory</span>
+      </a>
+      <a href="#books" class="si-nav-item">
+        <span class="si-nav-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16"></path>
+            <path d="M4 12h16"></path>
+            <path d="M4 18h10"></path>
+          </svg>
+        </span>
+        <span>Books</span>
+      </a>
+    </nav>
+  </div>
+</body>
+</html>

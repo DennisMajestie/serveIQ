@@ -437,6 +437,19 @@
   color: var(--primary);
 }
 
+.signup-trust {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--on-background) 55%, transparent);
+}
+
+.signup-trust a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .atmo-card {
   width: 100%;
   border-radius: 24px;

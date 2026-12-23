@@ -101,16 +101,16 @@
                       </span>
                     </div>
                   }
-                  <div class="flex justify-between items-center">
-                    <span class="text-[18px] leading-none font-semibold text-[#4be277]" [class.text-[#bccbb9]]="!item.isAvailable" style="font-family:'Space Grotesk',sans-serif">{{ formatAmount(getDisplayPrice(item)) }}</span>
+                  <div class="flex flex-wrap justify-between items-center gap-2">
+                    <span class="text-[18px] leading-none font-semibold shrink-0 text-[#4be277]" [class.text-[#bccbb9]]="!item.isAvailable" style="font-family:'Space Grotesk',sans-serif">{{ formatAmount(getDisplayPrice(item)) }}</span>
                     @if (!item.isAvailable) {
                       <span class="text-xs text-[#bccbb9] font-medium">Unavailable</span>
                     } @else if (getItemQty(item.id) === 0) {
-                      <button (click)="addToSelection(item)" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center active:scale-90 transition-transform hover:bg-white/20">
+                      <button (click)="addToSelection(item)" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0 active:scale-90 transition-transform hover:bg-white/20">
                         <span class="material-symbols-outlined text-sm">add</span>
                       </button>
                     } @else {
-                      <div class="flex items-center gap-1.5 bg-[#4be277]/20 rounded-xl px-1.5 py-1">
+                      <div class="flex items-center gap-1.5 bg-[#4be277]/20 rounded-xl px-1.5 py-1 ml-auto shrink-0">
                         <button (click)="$event.stopPropagation(); removeFromSelection(item.id, getSelectedPortion(item.id))" class="w-7 h-7 rounded-lg bg-[#4be277] flex items-center justify-center text-[#003915] active:scale-90 transition-transform">
                           <span class="material-symbols-outlined text-sm">remove</span>
                         </button>

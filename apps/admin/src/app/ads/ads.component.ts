@@ -1,7 +1,7 @@
 import { Component, signal, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdsApiService, Ad, UploadApiService } from '@serveiq/shared/data-access';
+import { AdsApiService, Ad, AdminApiService, UploadApiService } from '@serveiq/shared/data-access';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -14,7 +14,7 @@ import Swal from 'sweetalert2';
         <div class="header-content">
           <div class="title-group">
             <h1 class="page-title">Advertisements</h1>
-            <p class="page-subtitle">Promote offers and announcements on customer tracking pages.</p>
+            <p class="page-subtitle">Promote offers and announcements on customer tracking pages and the landing page.</p>
           </div>
           <button class="btn-primary" (click)="openCreateModal()">
             <span class="material-symbols-outlined">add</span>
@@ -22,6 +22,28 @@ import Swal from 'sweetalert2';
           </button>
         </div>
       </header>
+
+      <section class="site-branch-panel">
+        <h2>Landing page branch</h2>
+        <p>
+          Universal ads (no branch) appear on the landing page for any active branch.
+          Copy a branch ID, set <code>publicAdsBranchId</code> in
+          <code>environment.prod.ts</code>, and redeploy the landing once. Adding or
+          removing flyers after that needs no redeploy.
+        </p>
+        <div class="site-branch-actions">
+          <select
+            class="form-input"
+            [value]="siteBranchId()"
+            (change)="siteBranchId.set($any($event.target).value)"
+          >
+            @for (b of siteBranches(); track b.id) {
+              <option [value]="b.id">{{ b.label }}</option>
+            }
+          </select>
+          <button type="button" class="btn-secondary" (click)="copyBranchId()">Copy branch ID</button>
+        </div>
+      </section>
 
       @if (isLoading()) {
         <div class="loading-shimmer">
@@ -146,6 +168,12 @@ import Swal from 'sweetalert2';
     .header-content { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .page-title { font-size: 20px; font-weight: 700; color: var(--on-surface); margin: 0 0 4px; }
     .page-subtitle { font-size: 14px; color: var(--secondary); margin: 0; }
+    .site-branch-panel { margin-bottom: 24px; padding: 18px 20px; border: 1px solid var(--outline-variant); border-radius: 12px; background: var(--surface-container-lowest); }
+    .site-branch-panel h2 { font-size: 16px; font-weight: 700; color: var(--on-surface); margin: 0 0 8px; }
+    .site-branch-panel p { font-size: 13px; line-height: 1.5; color: var(--secondary); margin: 0 0 14px; max-width: 760px; }
+    .site-branch-panel code { font-family: monospace; color: var(--on-surface); }
+    .site-branch-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .site-branch-actions select { width: auto; min-width: 260px; }
     .btn-primary { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border: none; border-radius: 10px; background: var(--primary); color: var(--on-primary); font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 16px color-mix(in srgb, var(--primary) 25%, transparent); }
     .btn-primary:disabled { opacity: 0.5; cursor: default; }
     .btn-secondary { padding: 10px 20px; border: 1px solid var(--outline-variant); border-radius: 10px; background: transparent; color: var(--secondary); font-size: 14px; cursor: pointer; }
@@ -203,6 +231,10 @@ import Swal from 'sweetalert2';
 export class AdsComponent implements OnInit {
   private adsApi = inject(AdsApiService);
   private uploadService = inject(UploadApiService);
+  private adminApi = inject(AdminApiService);
+
+  readonly siteBranches = signal<{ id: string; label: string }[]>([]);
+  readonly siteBranchId = signal('');
 
   ads = signal<Ad[]>([]);
   isLoading = signal(true);
@@ -220,6 +252,20 @@ export class AdsComponent implements OnInit {
 
   ngOnInit() {
     this.loadAds();
+    this.adminApi.listBusinesses(1, 100).subscribe({
+      next: (res) => {
+        const branches = (res?.data ?? []).flatMap((b) =>
+          (b.branches ?? []).map((br) => ({ id: br.id, label: `${b.name} — ${br.name}` })),
+        );
+        this.siteBranches.set(branches);
+        if (branches.length) this.siteBranchId.set(branches[0].id);
+      },
+      error: () => Swal.fire({ icon: 'error', title: 'Failed to load branches' }),
+    });
+  }
+
+  copyBranchId(): void {
+    if (this.siteBranchId()) void navigator.clipboard?.writeText(this.siteBranchId());
   }
 
   loadAds() {

@@ -42,7 +42,7 @@ interface Section {
             or percentage. No IOUs, no back-and-forth transfers, no one stuck holding a bill. The tab stays open until every share is
             paid, then closes automatically.
           </p>
-          <a class="link" routerLink="/features/split-payments">Learn how ServeIQ split payments work &rarr;</a>
+          <a class="link" routerLink="/features/split-payments">See how ServeIQ handles one bill for the table &rarr;</a>
         </section>
       </article>
     </main>
