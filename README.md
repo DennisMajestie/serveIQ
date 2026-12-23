@@ -43,7 +43,7 @@ npm run build -w apps/api
 ## Deployment
 
 - **Waiter / admin / public-menu:** Vercel, auto-deploy on push to `master` (`serve-iq-waiter.vercel.app`, `serve-iq-one.vercel.app`, `serve-iq-menu.vercel.app`).
-- **Official guest menu:** `https://menu.serviqhq.com` (custom domain on the public-menu Vercel project; QR codes and payment return links use this via `PUBLIC_MENU_BASE_URL`).
+- **Official guest menu:** `https://menu.serveiqhq.com` (custom domain on the public-menu Vercel project; QR codes and payment return links use this via `PUBLIC_MENU_BASE_URL`).
 - **Dashboard:** `serve-iq-dashboard-sage.vercel.app` (current dashboard entry point).
 - **Marketing site:** `serveiqhq.com` (Vercel).
 - **Backend API:** Render web service at `https://serveiq-backend.onrender.com`, Swagger at `/api/docs`.
