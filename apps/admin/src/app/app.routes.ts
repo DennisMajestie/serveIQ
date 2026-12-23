@@ -374,7 +374,7 @@ export const appRoutes: Route[] = [
     title: 'QR menu for restaurants | ServeIQ',
     data: {
       description:
-        'A QR menu that opens in the browser, with photos, prices and sold-out marks. Guests call a waiter, follow their food and order takeaway. No app needed.',
+        'A QR menu that opens in the browser, with photos, prices and clear availability marks. Guests call a waiter, follow their food and order takeaway. No app needed.',
     },
     loadComponent: () => import('./site/features-qr-menu.page').then(m => m.QrMenuPageComponent)
   },

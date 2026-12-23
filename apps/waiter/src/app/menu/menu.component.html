@@ -77,12 +77,16 @@
         } @else {
           <div class="grid grid-cols-2 gap-5">
             @for (item of filteredItems; track item.id) {
-              <div class="glass-card rounded-3xl overflow-hidden group" [class.sold-out]="!item.isAvailable">
+              <div class="glass-card rounded-3xl overflow-hidden group" [class.unavailable]="!item.isAvailable">
                 <div class="h-36 overflow-hidden relative">
                   <img [src]="item.image" [alt]="item.name" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy" />
-                  @if (!item.isAvailable) {
+                  @if (item.unavailableReason === 'out') {
                     <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
-                      <span class="px-4 py-1.5 rounded-full bg-red-500/80 text-white text-xs font-semibold uppercase tracking-wider">Sold out</span>
+                      <span class="px-4 py-1.5 rounded-full bg-red-500/80 text-white text-xs font-semibold uppercase tracking-wider" title="Out of stock — finished for now">86'd</span>
+                    </div>
+                  } @else if (item.unavailableReason === 'paused') {
+                    <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <span class="px-4 py-1.5 rounded-full bg-amber-500/80 text-white text-xs font-semibold uppercase tracking-wider" title="Switched off by a manager">Paused</span>
                     </div>
                   }
                 </div>
@@ -103,13 +107,11 @@
                   }
                   <div class="flex flex-wrap justify-between items-center gap-2">
                     <span class="text-[18px] leading-none font-semibold shrink-0 text-[#4be277]" [class.text-[#bccbb9]]="!item.isAvailable" style="font-family:'Space Grotesk',sans-serif">{{ formatAmount(getDisplayPrice(item)) }}</span>
-                    @if (!item.isAvailable) {
-                      <span class="text-xs text-[#bccbb9] font-medium">Unavailable</span>
-                    } @else if (getItemQty(item.id) === 0) {
+                    @if (item.isAvailable && getItemQty(item.id) === 0) {
                       <button (click)="addToSelection(item)" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0 active:scale-90 transition-transform hover:bg-white/20">
                         <span class="material-symbols-outlined text-sm">add</span>
                       </button>
-                    } @else {
+                    } @else if (item.isAvailable) {
                       <div class="flex items-center gap-1.5 bg-[#4be277]/20 rounded-xl px-1.5 py-1 ml-auto shrink-0">
                         <button (click)="$event.stopPropagation(); removeFromSelection(item.id, getSelectedPortion(item.id))" class="w-7 h-7 rounded-lg bg-[#4be277] flex items-center justify-center text-[#003915] active:scale-90 transition-transform">
                           <span class="material-symbols-outlined text-sm">remove</span>

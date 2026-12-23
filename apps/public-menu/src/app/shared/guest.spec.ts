@@ -14,7 +14,7 @@ describe('guest helpers', () => {
   it('explains connection and rate-limit failures, and passes other errors through', () => {
     expect(friendlyError({ status: 0 })).toMatchObject({ message: expect.stringContaining('No connection') });
     expect(friendlyError({ status: 429 })).toMatchObject({ message: expect.stringContaining('Wait a minute') });
-    const refusal = { status: 400, error: { meta: { message: ['"Fish" is sold out'] } } };
+    const refusal = { status: 400, error: { meta: { message: ['"Fish" is finished for now'] } } };
     expect(friendlyError(refusal)).toBe(refusal);
   });
 });

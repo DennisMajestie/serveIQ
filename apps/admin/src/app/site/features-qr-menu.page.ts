@@ -108,7 +108,7 @@ export class QrMenuPageComponent extends SitePageComponent {
   readonly features: FeatureItem[] = [
     {
       title: 'Browse the Menu',
-      body: 'Your full menu with photos, descriptions and prices. Dishes that have run out are marked as sold out.',
+      body: 'Your full menu with photos, descriptions and prices. Dishes that have finished for now are clearly marked.',
     },
     {
       title: 'Takeaway Orders',

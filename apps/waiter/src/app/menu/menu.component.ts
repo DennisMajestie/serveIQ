@@ -18,6 +18,7 @@ interface LocalMenuItem {
   image: string;
   price: number;
   isAvailable: boolean;
+  unavailableReason: 'out' | 'paused' | null;
   portions?: Portion[];
   defaultPortionId?: string;
   prepType?: string;
@@ -139,13 +140,19 @@ export class MenuComponent implements OnInit {
       const trackStock = i.trackStock ?? i.track_stock ?? false;
       const stock = parseFloat(i.quantityInStock ?? i.quantity_in_stock ?? '0');
       const outOfStock = trackStock && stock <= 0;
+      const unavailableReason = outOfStock
+        ? 'out'
+        : !isManuallyAvailable
+          ? 'paused'
+          : null;
       return {
         id: i.id,
         name: i.name,
         category: i.category,
         image: resolveImageUrl(i.imageUrl, this.env.apiUrl),
         price: (i.priceKobo ?? i.price_kobo ?? 0) / 100,
-        isAvailable: isManuallyAvailable && !outOfStock,
+        isAvailable: !unavailableReason,
+        unavailableReason,
         prepType: i.prepType ?? i.prep_type ?? 'cook',
         prepTimeSeconds: i.prepTimeSeconds ?? i.prep_time_seconds ?? null,
       };

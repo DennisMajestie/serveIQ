@@ -74,7 +74,7 @@ export const APPS = [
     text: 'Opens in the browser. No login.',
     icon: ICONS.qr,
     items: [
-      'Menu with photos, prices and sold-out marks',
+      'Menu with photos, prices and live availability',
       'Call a waiter from the table',
       'Takeaway orders for pickup or delivery',
       'Special requests, like “no onions”',

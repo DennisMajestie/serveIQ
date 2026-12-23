@@ -92,7 +92,7 @@ import { CurrencyContextService } from '../core/currency-context.service';
           } @else {
             <div class="items-grid">
               @for (item of filteredItems(); track item.id) {
-                <div class="menu-card" [class.sold-out]="item.isSoldOut">
+                <div class="menu-card" [class.unavailable]="item.isSoldOut">
                   <div class="card-image">
                     @if (item.imageUrl) {
                       <img
@@ -105,7 +105,7 @@ import { CurrencyContextService } from '../core/currency-context.service';
                       <div class="img-placeholder">&#127860;</div>
                     }
                     @if (item.isSoldOut) {
-                      <span class="sold-out-badge">Sold out</span>
+                      <span class="unavailable-badge">Finished for now</span>
                     }
                   </div>
                   <div class="card-body">
@@ -345,9 +345,9 @@ import { CurrencyContextService } from '../core/currency-context.service';
       transform: translateY(-2px);
       box-shadow: 0 4px 12px rgba(0,0,0,0.12);
     }
-    .menu-card.sold-out {
-      opacity: 0.55;
-      filter: grayscale(0.8);
+    .menu-card.unavailable {
+      opacity: 0.6;
+      filter: grayscale(0.7);
     }
     .card-image {
       position: relative;
@@ -368,12 +368,14 @@ import { CurrencyContextService } from '../core/currency-context.service';
       justify-content: center;
       font-size: 48px;
     }
-    .sold-out-badge {
+    .unavailable-badge {
       position: absolute;
       top: 8px; right: 8px;
-      background: #dc3545;
-      color: #fff;
-      padding: 4px 10px;
+      background: rgba(11, 28, 48, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8f9ff;
+      padding: 5px 11px;
       border-radius: 20px;
       font-size: 12px;
       font-weight: 600;

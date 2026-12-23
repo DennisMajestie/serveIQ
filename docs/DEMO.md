@@ -149,7 +149,7 @@
 
 ### 2.4 Menu / order entry — `/menu`
 
-**What you're looking at:** category chips, search, item cards with images and prices, **Sold Out** overlays, **Add** buttons, and a VIP price-multiplier notice when the table is VIP.
+**What you're looking at:** category chips, search, item cards with images and prices, **86'd / Paused** overlays, **Add** buttons, and a VIP price-multiplier notice when the table is VIP.
 
 **Demo steps**
 1. Add two items.
