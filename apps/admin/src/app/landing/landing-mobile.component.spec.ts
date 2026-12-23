@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ENVIRONMENT_CONFIG } from '@serveiq/shared/data-access';
+import { environment } from '../../environments/environment';
 import { LandingMobileComponent } from './landing-mobile.component';
 
 describe('LandingMobileComponent', () => {
@@ -8,7 +10,10 @@ describe('LandingMobileComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [LandingMobileComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: ENVIRONMENT_CONFIG, useValue: { ...environment, publicAdsBranchId: '' } },
+      ],
     });
     fixture = TestBed.createComponent(LandingMobileComponent);
     fixture.detectChanges();
