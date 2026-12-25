@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FAQS, SHOPS, TABLET_SHOTS } from './landing-content';
-import { LandingFlyerComponent } from './landing-flyer.component';
 
 @Component({
   selector: 'app-landing-mobile',
   standalone: true,
-  imports: [RouterLink, LandingFlyerComponent],
+  imports: [RouterLink],
   templateUrl: './landing-mobile.component.html',
   styleUrl: './landing-mobile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

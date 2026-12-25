@@ -31,7 +31,6 @@ import {
   STORY,
   TABLET_SHOTS,
 } from './landing-content';
-import { LandingFlyerComponent } from './landing-flyer.component';
 import { LandingIconComponent } from './landing-icon.component';
 import { LandingMobileComponent } from './landing-mobile.component';
 import { LandingWhyComponent } from './landing-why.component';
@@ -43,7 +42,6 @@ import { LandingWhyComponent } from './landing-why.component';
     RouterLink,
     LandingIconComponent,
     LandingWhyComponent,
-    LandingFlyerComponent,
     LandingMobileComponent,
   ],
   templateUrl: './landing.component.html',
