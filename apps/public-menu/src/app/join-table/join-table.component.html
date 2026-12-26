@@ -57,15 +57,27 @@
       </form>
     </section>
   } @else if (v.reward) {
-    <section class="join earned" role="status">
-      <h2>You've earned {{ v.reward.percent }}% off your next visit</h2>
-      <p>
+    <section class="join join-prompt earned" role="status">
+      <div class="join-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+          <rect x="2" y="7" width="20" height="5" rx="1" />
+          <path d="M12 22V7" />
+          <path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7Z" />
+          <path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z" />
+        </svg>
+      </div>
+      <div class="join-offer">
+        <p class="join-title"><span class="join-eyebrow">You've earned </span><span class="join-percent">{{ v.reward.percent }}% off</span></p>
+        <p class="join-subtitle">your next visit</p>
+      </div>
+      <div class="join-reward-detail">
         @if (v.reward.maxDiscountKobo) {
-          Up to {{ cart.formatKobo(v.reward.maxDiscountKobo) }} off.
+          <p>Up to {{ cart.formatKobo(v.reward.maxDiscountKobo) }} off.</p>
         }
-        Use it by {{ v.reward.expiresAt | date: 'd MMMM y' }}.
-      </p>
-      <p>Next time, join your table with the same phone number and tell your waiter.</p>
+        <p>Use it by {{ v.reward.expiresAt | date: 'd MMMM y' }}.</p>
+      </div>
+      <p class="join-copy">Next time, join your table with the same phone number and tell your waiter.</p>
     </section>
   } @else if (v.enabled && v.joined) {
     <section class="join" role="status">

@@ -113,9 +113,20 @@
     <!-- Earned discount award -->
     @if (!isTakeawayOrder && !moneyTaken() && tab.discountAward?.eligible && !(tab.discountKobo && tab.discountKobo > 0)) {
       <div class="discount-award">
-        <span class="discount-award-icon material-symbols-outlined">sell</span>
-        <div class="discount-award-text">
-          <strong>You've earned {{ tab.discountAward?.percent }}% off</strong>
+        <div class="discount-award-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+            <rect x="2" y="7" width="20" height="5" rx="1" />
+            <path d="M12 22V7" />
+            <path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7Z" />
+            <path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z" />
+          </svg>
+        </div>
+        <div class="discount-award-offer">
+          <p class="discount-award-title"><span class="discount-award-eyebrow">You've earned </span><span class="discount-award-percent">{{ tab.discountAward?.percent }}% off</span></p>
+          <p class="discount-award-subtitle">on this bill</p>
+        </div>
+        <div class="discount-award-detail">
           <p>Ask your waiter to apply it before you pay.</p>
         </div>
       </div>

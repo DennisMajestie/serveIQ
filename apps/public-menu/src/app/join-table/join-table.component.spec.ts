@@ -86,5 +86,8 @@ describe('JoinTableComponent', () => {
     expect(host.textContent).toContain("You've earned 10% off");
     expect(host.textContent).toContain('₦3000');
     expect(host.textContent).toContain('12 February 2027');
+    expect(host.querySelector('.join-prompt.earned .join-badge')).toBeTruthy();
+    expect(host.querySelector('.join-prompt.earned .join-percent')?.textContent).toContain('10% off');
+    expect(host.querySelector('.join-reward-detail')?.textContent).toContain('₦3000');
   });
 });
